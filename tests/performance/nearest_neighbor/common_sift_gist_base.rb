@@ -128,7 +128,7 @@ class CommonSiftGistBase < CommonAnnBaseTest
                                                     "#{mixed} "\
                                                     "#{doc_tensor}#{dump_str}"
     run_stream_feeder(command, [parameter_filler(TYPE, "feed"), parameter_filler(LABEL, label)])
-    profiler_report("feed")
+    profiler_report("feed-#{label}")
     print_nni_stats(doc_type, doc_tensor)
   end
 
