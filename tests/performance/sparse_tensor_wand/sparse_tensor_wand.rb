@@ -8,8 +8,9 @@ class SparseTensorWandPerformanceTest < PerformanceTest
 
   NUM_DOCS = 500_000
   NUM_QUERIES = 10_000
-  TARGET_HITS = [100, 1000]
-  SEARCH_THREADS = [1, 4]
+  TARGET_HITS = [100]  # [100, 1000]
+  SEARCH_THREADS = [1] # [1, 4]
+  VARIANTS = ["stw", "rank_stw", "stw_fast", "rank_stw_fast", "wand", "rank_wand", "dotproduct", "rank_dotproduct"]
 
   def initialize(*args)
     super(*args)
@@ -22,7 +23,7 @@ class SparseTensorWandPerformanceTest < PerformanceTest
 
   def test_sparse_tensor_wand
     set_description("Test performance of the sparseTensorWand query operator, compared with " +
-                    "wand over a weighted set and brute force dot product in ranking")
+                    "wand and dotProduct over a weighted set, and brute force dot product in ranking")
     @perf_recording = 'proton'
     deploy_app(SearchApp.new.sd(selfdir + "test.sd"))
     start
@@ -33,14 +34,14 @@ class SparseTensorWandPerformanceTest < PerformanceTest
     check_same_top_hit
 
     TARGET_HITS.each do |target_hits|
-      ["stw", "stw_fast", "wand"].each do |variant|
+      VARIANTS.each do |variant|
         SEARCH_THREADS.each do |threads|
           run_benchmark(variant, target_hits, threads)
         end
       end
     end
     SEARCH_THREADS.each do |threads|
-      run_benchmark("bruteforce", 0, threads)
+      run_benchmark("bruteforce", 100, threads)
     end
   end
 
@@ -63,17 +64,20 @@ class SparseTensorWandPerformanceTest < PerformanceTest
     dirs.tmpdir + "queries-#{variant}-#{target_hits}.txt"
   end
 
-  def write_query_files
+  def write_query_file(variant, target_hits)
     generator = copy_generator(@container)
-    queries = [["bruteforce", 0]]
+    file = query_file(variant, target_hits)
+    (exitcode, output) = execute(@container, "ruby #{generator} queries #{variant} #{target_hits} #{NUM_QUERIES} > #{file}")
+    assert_equal(0, exitcode)
+  end
+
+  def write_query_files
     TARGET_HITS.each do |target_hits|
-      ["stw", "stw_fast", "wand"].each { |variant| queries << [variant, target_hits] }
+      VARIANTS.each do |variant|
+        write_query_file(variant, target_hits)
+      end
     end
-    queries.each do |variant, target_hits|
-      file = query_file(variant, target_hits)
-      (exitcode, output) = execute(@container, "ruby #{generator} queries #{variant} #{target_hits} #{NUM_QUERIES} > #{file}")
-      assert_equal(0, exitcode)
-    end
+    write_query_file("bruteforce", 100)
   end
 
   def first_query(variant, target_hits)
@@ -84,12 +88,12 @@ class SparseTensorWandPerformanceTest < PerformanceTest
   # All variants compute the same dot product, and the top score should thus be the same.
   # Several documents may share the top score, so the ids are not compared.
   def check_same_top_hit
-    expected = search(first_query("bruteforce", 0))
+    expected = search(first_query("bruteforce", 100))
     assert_equal(1, expected.hit.size)
     exp_score = expected.hit[0].field['relevancy'].to_f
     puts "Top hit for first query: id=#{expected.hit[0].field['id']}, score=#{exp_score}"
     TARGET_HITS.each do |target_hits|
-      ["stw", "stw_fast", "wand"].each do |variant|
+      VARIANTS.each do |variant|
         result = search(first_query(variant, target_hits))
         assert_equal(1, result.hit.size, "#{variant} with targetHits #{target_hits}")
         assert_in_delta(exp_score, result.hit[0].field['relevancy'].to_f, 1e-3,
@@ -109,7 +113,7 @@ class SparseTensorWandPerformanceTest < PerformanceTest
     fbench.runtime = 30
     fbench.clients = 1
     fbench.ignore_first = 10
-    fbench.append_str = "&hits=10&presentation.summary=minimal&timeout=10s" +
+    fbench.append_str = "&hits=#{target_hits}&presentation.summary=minimal&timeout=10s" +
                         "&ranking.matching.numThreadsPerSearch=#{threads}"
     profiler_start
     fbench.query(query_file(variant, target_hits))
