@@ -6,10 +6,12 @@ schema test {
     }
     field sv type tensor<float>(x{}) {
       indexing: attribute
+      attribute: label-postings
     }
     field sv_fast type tensor<float>(x{}) {
       indexing: attribute
       attribute: fast-rank
+      attribute: label-postings
     }
     field ws type weightedset<string> {
       indexing: attribute
@@ -35,6 +37,11 @@ schema test {
     }
   }
   rank-profile wand {
+    first-phase {
+      expression: rawScore(ws)
+    }
+  }
+  rank-profile dotproduct {
     first-phase {
       expression: rawScore(ws)
     }
