@@ -56,7 +56,7 @@
         { "id" : "sort-blueprints-by-cost", "rules" : [ { "value" : true } ] },
         { "id" : "enable-landlock", "rules" : [ { "value" : true } ] },
         { "id" : "allow-struct-field-index", "rules" : [ { "value" : "allow" } ] },
-        { "id" : "max-content-node-maintenance-op-concurrency", "rules" : [ { "value" : 100000  } ] }
+        { "id" : "max-content-node-maintenance-op-concurrency", "rules" : [ { "value" : 100  } ] }
     ]
 
 }
