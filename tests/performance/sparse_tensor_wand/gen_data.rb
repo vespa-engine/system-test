@@ -1,6 +1,6 @@
 # Copyright Vespa.ai. All rights reserved.
 #
-# Generates documents and queries for the sparse tensor WAND performance test.
+# Generates documents and queries for the sparse tensor WAND and dot product performance test.
 #
 # Usage:
 #   ruby gen_data.rb docs <num_docs>
@@ -39,6 +39,7 @@ def write_docs(num_docs)
             "fields" => { "id" => id,
                           "sv" => { "cells" => cells },
                           "sv_fast" => { "cells" => cells },
+                          "sv_scan" => { "cells" => cells },
                           "ws" => cells } }
     puts(JSON.generate(doc) + (id < num_docs ? "," : ""))
   end
@@ -54,6 +55,7 @@ def query_url(variant, target_hits, cells)
   tokens = "{" + cells.map { |label, weight| "'#{label}':#{weight}" }.join(",") + "}"
   rfq = "ranking.features.query(q)=#{encode(tensor)}"
   qet = "tokens=#{encode(tokens)}"
+  qel = "labels=#{encode(tokens)}"
   case variant
   when "stw"
     yql = "select * from sources * where {targetHits:#{target_hits}}sparseTensorWand(sv, q)"
@@ -79,6 +81,24 @@ def query_url(variant, target_hits, cells)
   when "rank_dotproduct"
     yql = "select * from sources * where rank(true, dotProduct(ws, @tokens))"
     "/search/?yql=#{encode(yql)}&#{qet}&ranking.profile=dotproduct"
+  when "stdp"
+    yql = "select * from sources * where sparseTensorDotProduct(sv, @labels)"
+    "/search/?yql=#{encode(yql)}&#{qel}&ranking.profile=stdp"
+  when "rank_stdp"
+    yql = "select * from sources * where rank(true, sparseTensorDotProduct(sv, @labels))"
+    "/search/?yql=#{encode(yql)}&#{qel}&ranking.profile=stdp"
+  when "stdp_fast"
+    yql = "select * from sources * where sparseTensorDotProduct(sv_fast, @labels)"
+    "/search/?yql=#{encode(yql)}&#{qel}&ranking.profile=stdp_fast"
+  when "rank_stdp_fast"
+    yql = "select * from sources * where rank(true, sparseTensorDotProduct(sv_fast, @labels))"
+    "/search/?yql=#{encode(yql)}&#{qel}&ranking.profile=stdp_fast"
+  when "stdp_scan"
+    yql = "select * from sources * where sparseTensorDotProduct(sv_scan, @labels)"
+    "/search/?yql=#{encode(yql)}&#{qel}&ranking.profile=stdp_scan"
+  when "rank_stdp_scan"
+    yql = "select * from sources * where rank(true, sparseTensorDotProduct(sv_scan, @labels))"
+    "/search/?yql=#{encode(yql)}&#{qel}&ranking.profile=stdp_scan"
   when "bruteforce"
     yql = "select * from sources * where true"
     "/search/?yql=#{encode(yql)}&#{rfq}&ranking.profile=bruteforce"

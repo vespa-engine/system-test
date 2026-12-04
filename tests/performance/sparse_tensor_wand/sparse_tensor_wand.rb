@@ -10,7 +10,8 @@ class SparseTensorWandPerformanceTest < PerformanceTest
   NUM_QUERIES = 10_000
   TARGET_HITS = [100]  # [100, 1000]
   SEARCH_THREADS = [1] # [1, 4]
-  VARIANTS = ["stw", "rank_stw", "stw_fast", "rank_stw_fast", "wand", "rank_wand", "dotproduct", "rank_dotproduct"]
+  VARIANTS = ["stw", "rank_stw", "stw_fast", "rank_stw_fast", "wand", "rank_wand", "dotproduct", "rank_dotproduct",
+              "stdp", "rank_stdp", "stdp_fast", "rank_stdp_fast", "stdp_scan", "rank_stdp_scan"]
 
   def initialize(*args)
     super(*args)
@@ -22,8 +23,8 @@ class SparseTensorWandPerformanceTest < PerformanceTest
   end
 
   def test_sparse_tensor_wand
-    set_description("Test performance of the sparseTensorWand query operator, compared with " +
-                    "wand and dotProduct over a weighted set, and brute force dot product in ranking")
+    set_description("Test performance of the sparseTensorWand and sparseTensorDotProduct query operators, " +
+                    "compared with wand and dotProduct over a weighted set, and brute force dot product in ranking")
     @perf_recording = 'proton'
     deploy_app(SearchApp.new.sd(selfdir + "test.sd"))
     start
