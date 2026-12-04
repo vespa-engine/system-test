@@ -6,12 +6,12 @@ schema test {
     }
     field sv type tensor<float>(x{}) {
       indexing: attribute
-      attribute: label-postings
+      attribute: searchable-labels
     }
     field sv_fast type tensor<float>(x{}) {
       indexing: attribute
       attribute: fast-rank
-      attribute: label-postings
+      attribute: searchable-labels
     }
     field ws type weightedset<string> {
       indexing: attribute
