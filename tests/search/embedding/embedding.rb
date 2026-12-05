@@ -46,8 +46,8 @@ class Embedding < SearchTest
   def huggingface_embedder_binarization_component
     Component.new('mixed').
       type('hugging-face-embedder').
-      param('transformer-model', '', {'model-id' => 'ignored-on-selfhosted', 'url' => 'https://huggingface.co/mixedbread-ai/mxbai-embed-large-v1/resolve/main/onnx/model.onnx'}).
-      param('tokenizer-model', '', {'model-id' => 'ignored-on-selfhosted', 'url' => 'https://huggingface.co/mixedbread-ai/mxbai-embed-large-v1/raw/main/tokenizer.json'}).
+      param('transformer-model', '', {'model-id' => 'ignored-on-selfhosted', 'url' => 'https://data.vespa-cloud.com/onnx_models/mixedbread-ai/mxbai-embed-large-v1/model.onnx'}).
+      param('tokenizer-model', '', {'model-id' => 'ignored-on-selfhosted', 'url' => 'https://data.vespa-cloud.com/onnx_models/mixedbread-ai/mxbai-embed-large-v1/tokenizer.json'}).
       param('pooling-strategy', 'cls')
   end
 
