@@ -1,0 +1,47 @@
+# Copyright Vespa.ai. All rights reserved.
+
+schema doc {
+
+  document doc {
+
+    field title type string {
+      indexing: index | summary
+    }
+
+    field image type raw {
+    }
+
+  }
+
+  field text_embedding type tensor<float>(x[4]) {
+      indexing: input title | embed multimodal | attribute | summary
+  }
+
+  field image_embedding type tensor<float>(x[4]) {
+      indexing: input image | embed multimodal | attribute | summary
+  }
+
+  field embedding type tensor<float>(x[4]) {
+      indexing: input title, input image | embed multimodal | attribute | summary
+  }
+
+  field embedding_with_fallback type tensor<float>(x[4]) {
+      indexing: (input title || ""), input image | embed multimodal | attribute | summary
+  }
+
+  rank-profile default {
+    inputs {
+      query(embedding) tensor<float>(x[4])
+    }
+
+    first-phase {
+      expression: nativeRank
+    }
+
+    summary-features {
+      query(embedding)
+    }
+
+  }
+
+}

@@ -4,6 +4,7 @@
 require 'rubygems'
 require 'json'
 require 'cgi'
+require 'zlib'
 require 'search_test'
 
 class Embedding < SearchTest
@@ -126,6 +127,14 @@ class Embedding < SearchTest
       param('dimensions', '1024')
   end
 
+  def voyage_multimodal_embedder_component
+    Component.new('voyage-multimodal').
+      type('voyage-ai-embedder').
+      param('model', 'voyage-multimodal-3.5').
+      param('api-key-secret-ref', 'voyage_api_key').
+      param('dimensions', '1024')
+  end
+
   def exception_embedder_component
     Component.new('exception-embedder').
       klass('ai.vespa.test.ExceptionThrowingEmbedder')
@@ -134,6 +143,11 @@ class Embedding < SearchTest
   def batch_tracker_component
     Component.new('batch-tracker').
       klass('ai.vespa.test.BatchTrackingEmbedder')
+  end
+
+  def multimodal_embedder_component
+    Component.new('multimodal').
+      klass('ai.vespa.test.MultimodalEmbedder')
   end
 
   def default_container_setup
@@ -329,6 +343,26 @@ class Embedding < SearchTest
     verify_voyage_embedding
   end
 
+  def test_voyage_multimodal_embedder
+    set_description("Test Voyage AI embedding of a text, of an image, and of a text and an image into one embedding")
+
+    # Fail immediately if API key is not available
+    if ENV['VESPA_SECRET_VOYAGE_API_KEY'].nil? || ENV['VESPA_SECRET_VOYAGE_API_KEY'].empty?
+      assert(false, "VESPA_SECRET_VOYAGE_API_KEY environment variable must be set")
+    end
+
+    deploy_app(
+      SearchApp.new.
+        container(
+          default_container_setup.
+            component(voyage_multimodal_embedder_component).
+            jvmoptions('-Xms2g -Xmx2g')).
+        sd(selfdir + 'app_voyage_multimodal_embedder/schemas/doc.sd').
+        indexing_cluster('default').indexing_chain('indexing'))
+    start_vespa
+    verify_voyage_multimodal_embedding
+  end
+
   def test_voyage_contextualized_embeddings
     set_description("Test Voyage AI contextualized chunk embeddings")
 
@@ -390,6 +424,22 @@ class Embedding < SearchTest
     start_vespa
 
     verify_dynamic_batching
+  end
+
+  def test_multimodal_embedding
+    set_description("Test embedding of a text, of an image, and of a text and an image into one embedding, in indexing and in queries")
+
+    add_bundle(selfdir + 'app_multimodal_embedder/components/MultimodalEmbedder.java')
+    deploy_app(
+      SearchApp.new.
+        container(
+          default_container_setup.
+            component(multimodal_embedder_component)).
+        sd(selfdir + 'app_multimodal_embedder/schemas/doc.sd').
+        indexing_cluster('default').indexing_chain('indexing'))
+    start_vespa
+
+    verify_multimodal_embedding
   end
 
 
@@ -934,6 +984,225 @@ class Embedding < SearchTest
     end
 
     puts "\n=== Dynamic batching test completed ==="
+  end
+
+  def verify_multimodal_embedding
+    # The 3 byte signature of a JPEG file, followed by 2 bytes which stand in for the image data
+    image = [[0xFF, 0xD8, 0xFF, 0x00, 0x01].pack('C*')].pack('m0')
+
+    vespa.document_api_v1.put(Document.new("id:test:doc::both").
+                                add_field("title", "hello").
+                                add_field("image", image), {:timeout => '30s'})
+    vespa.document_api_v1.put(Document.new("id:test:doc::text").
+                                add_field("title", "hello world"), {:timeout => '30s'})
+    vespa.document_api_v1.put(Document.new("id:test:doc::image").
+                                add_field("image", image), {:timeout => '30s'})
+    vespa.document_api_v1.put(Document.new("id:test:doc::blank-text").
+                                add_field("title", " ").
+                                add_field("image", image), {:timeout => '30s'})
+    # An image of zero bytes is not an image, so the put fails as a bad request
+    error = assert_raise(HttpResponseError) do
+      vespa.document_api_v1.put(Document.new("id:test:doc::empty-image").
+                                  add_field("title", "hello").
+                                  add_field("image", ""), {:timeout => '30s'})
+    end
+    assert_equal(400, error.response_code)
+    assert_match(/but got 0 bytes/, error.response_message)
+    wait_for_hitcount("sddocname:doc", 4)
+
+    result = search("?yql=select+*+from+sources+*+where+sddocname+contains+%22doc%22&hits=10&format=json").json
+    fields = {}
+    result['root']['children'].each { |hit| fields[hit['fields']['documentid']] = hit['fields'] }
+
+    # The expected values follow from the javadoc of MultimodalEmbedder
+    both = fields['id:test:doc::both']
+    assert_equal([5, 0, 0, 0], both['text_embedding']['values'])
+    assert_equal([0, 105, 0, 0], both['image_embedding']['values'])
+    assert_equal([5, 105, 0, 0], both['embedding']['values'])
+    assert_equal([5, 105, 0, 0], both['embedding_with_fallback']['values'])
+
+    # A document which lacks a part gets no embedding of a text with an image
+    text = fields['id:test:doc::text']
+    assert_equal([11, 0, 0, 0], text['text_embedding']['values'])
+    assert_nil(text['image_embedding'])
+    assert_nil(text['embedding'])
+    assert_nil(text['embedding_with_fallback'])
+
+    # An empty string in place of a missing text gives the embedder an empty text with the image
+    image_only = fields['id:test:doc::image']
+    assert_nil(image_only['text_embedding'])
+    assert_equal([0, 105, 0, 0], image_only['image_embedding']['values'])
+    assert_nil(image_only['embedding'])
+    assert_equal([0, 105, 0, 0], image_only['embedding_with_fallback']['values'])
+
+    # A blank text alone gives no embedding, but a blank text with an image goes to the embedder
+    blank_text = fields['id:test:doc::blank-text']
+    assert_nil(blank_text['text_embedding'])
+    assert_equal([0, 105, 0, 0], blank_text['image_embedding']['values'])
+    assert_equal([1, 105, 0, 0], blank_text['embedding']['values'])
+    assert_equal([1, 105, 0, 0], blank_text['embedding_with_fallback']['values'])
+
+    # A query embeds a text, an image, or two references as a text and an image, where a base64 data URL is the image
+    data_url = "data:image/jpeg;base64,#{image}"
+    assert_equal([5, 0, 0, 0], query_embedding_by_get('embed(multimodal, @text)', {'text' => 'hello'}))
+    assert_equal([5, 0, 0, 0], query_embedding_by_get('embed(multimodal, "hello")', {}))
+    assert_equal([0, 105, 0, 0], query_embedding_by_get('embed(multimodal, @image)', {'image' => data_url}))
+    assert_equal([5, 105, 0, 0], query_embedding_by_get('embed(multimodal, @text, @image)', {'text' => 'hello', 'image' => data_url}))
+    assert_equal([5, 105, 0, 0], query_embedding_by_get('embed(multimodal, @image, @text)', {'text' => 'hello', 'image' => data_url}))
+    # A text with a comma is one text, also for an embedder which accepts an image
+    assert_equal([12, 0, 0, 0], query_embedding_by_get('embed(multimodal, "hello, world")', {}))
+    # A POST query with a JSON body
+    assert_equal([0, 105, 0, 0], query_embedding_by_post('embed(multimodal, @image)', {'image' => data_url}))
+    assert_equal([5, 105, 0, 0], query_embedding_by_post('embed(multimodal, @text, @image)', {'text' => 'hello', 'image' => data_url}))
+
+    # A blank text alone gives a zero tensor, but a blank text with an image goes to the embedder
+    assert_equal([0, 0, 0, 0], query_embedding_by_get('embed(multimodal, @text)', {'text' => ' '}))
+    assert_equal([1, 105, 0, 0], query_embedding_by_get('embed(multimodal, @text, @image)', {'text' => ' ', 'image' => data_url}))
+    # An image of zero bytes fails the query
+    errors = search(multimodal_embedding_query_path('embed(multimodal, @image)', {'image' => 'data:image/jpeg;base64,'})).json['root']['errors']
+    assert(errors.to_s.include?('but got 0 bytes'), errors.to_s)
+  end
+
+  def verify_voyage_multimodal_embedding
+    images = { 'red' => png(255, 0, 0), 'blue' => png(0, 0, 255) }
+    images.each do |colour, image|
+      vespa.document_api_v1.put(Document.new("id:test:doc::#{colour}").
+                                  add_field("title", "a #{colour} square").
+                                  add_field("image", [image].pack('m0')), {:timeout => '60s'})
+    end
+    # A document with a text alone, and a document with an image alone
+    vespa.document_api_v1.put(Document.new("id:test:doc::green-text").
+                                add_field("title", "a green square"), {:timeout => '60s'})
+    green = png(0, 255, 0)
+    vespa.document_api_v1.put(Document.new("id:test:doc::green-image").
+                                add_field("image", [green].pack('m0')), {:timeout => '60s'})
+    wait_for_hitcount("sddocname:doc", 4)
+
+    # Each document gets the embeddings of the parts it has, and no embedding of a text with an image without both
+    fields = {}
+    search("?yql=select+*+from+sources+*+where+sddocname+contains+%22doc%22&hits=10&format=json").json['root']['children'].
+      each { |hit| fields[hit['fields']['documentid']] = hit['fields'] }
+    ['id:test:doc::red', 'id:test:doc::blue'].each do |id|
+      ['text_embedding', 'image_embedding', 'embedding'].each { |field| assert_not_nil(fields[id][field], "#{field} of #{id}") }
+    end
+    assert_not_nil(fields['id:test:doc::green-text']['text_embedding'])
+    assert_nil(fields['id:test:doc::green-text']['image_embedding'])
+    assert_nil(fields['id:test:doc::green-text']['embedding'])
+    assert_nil(fields['id:test:doc::green-image']['text_embedding'])
+    assert_not_nil(fields['id:test:doc::green-image']['image_embedding'])
+    assert_nil(fields['id:test:doc::green-image']['embedding'])
+    # With || "", a document without a title gets an embedding of the empty text with the image
+    assert_nil(fields['id:test:doc::green-text']['embedding_with_fallback'])
+    assert_not_nil(fields['id:test:doc::green-image']['embedding_with_fallback'])
+
+    images.each do |colour, image|
+      data_url = "data:image/png;base64,#{[image].pack('m0')}"
+      expected = "id:test:doc::#{colour}"
+      text_alone = ['text_embedding', 'text', 'embed(voyage-multimodal, @text)', {'text' => "a #{colour} square"}]
+      quoted_text = ['text_embedding', 'text', "embed(voyage-multimodal, \"a #{colour} square\")", {}]
+      image_alone = ['image_embedding', 'image', 'embed(voyage-multimodal, @image)', {'image' => data_url}]
+      text_and_image = ['embedding', 'text_and_image', 'embed(voyage-multimodal, @text, @image)',
+                        {'text' => "a #{colour} square", 'image' => data_url}]
+
+      # A GET query, URL encoded as an HTTP client does
+      assert_equal(expected, nearest_document(*text_alone))
+      assert_equal(expected, nearest_document(*quoted_text))
+      assert_equal(expected, nearest_document(*image_alone))
+      assert_equal(expected, nearest_document(*text_and_image))
+      # A GET query whose image is not URL encoded, so that each '+' in the base64 arrives as a space
+      assert(data_url.include?('+'), "The base64 of the #{colour} image has a '+'")
+      assert_equal(expected, nearest_document(*image_alone, false))
+      # A POST query with a JSON body
+      assert_equal(expected, nearest_document_by_post(*text_alone))
+      assert_equal(expected, nearest_document_by_post(*image_alone))
+      assert_equal(expected, nearest_document_by_post(*text_and_image))
+    end
+
+    # The documents with a part alone are found by a query with the same kind of input
+    assert_equal('id:test:doc::green-text',
+                 nearest_document('text_embedding', 'text', 'embed(voyage-multimodal, @text)', {'text' => 'a green square'}))
+    assert_equal('id:test:doc::green-image',
+                 nearest_document('image_embedding', 'image', 'embed(voyage-multimodal, @image)',
+                                  {'image' => "data:image/png;base64,#{[green].pack('m0')}"}))
+    # A query with the image alone finds the document whose fallback embedding has an empty title and the same image
+    assert_equal('id:test:doc::green-image',
+                 nearest_document('embedding_with_fallback', 'fallback', 'embed(voyage-multimodal, @image)',
+                                  {'image' => "data:image/png;base64,#{[green].pack('m0')}"}))
+
+    # Base64 of an image without the data URL prefix is rejected
+    bare = search(nearest_neighbor_query('image_embedding', 'image', 'embed(voyage-multimodal, @image)',
+                                         {'image' => [images['red']].pack('m0')}, true))
+    assert(bare.json['root']['errors'].to_s.include?("without the prefix 'data:image/[format];base64,'"), bare.json.to_s)
+  end
+
+  # Returns a PNG image of one colour, 64 pixels wide and high
+  def png(red, green, blue)
+    size = 64
+    row = "\x00".b + [red, green, blue].pack('C3') * size
+    chunk = lambda { |type, body| [body.bytesize].pack('N') + type + body + [Zlib.crc32(type + body)].pack('N') }
+    "\x89PNG\r\n\x1a\n".b +
+      chunk.call('IHDR', [size, size, 8, 2, 0, 0, 0].pack('NNC5')) +
+      chunk.call('IDAT', Zlib::Deflate.deflate(row * size)) +
+      chunk.call('IEND', ''.b)
+  end
+
+  # Returns the id of the nearest document, from a GET query whose parameter values are URL encoded or not
+  def nearest_document(field, rank_profile, embed, parameters, url_encode = true)
+    result = search(nearest_neighbor_query(field, rank_profile, embed, parameters, url_encode))
+    assert_no_query_errors(result)
+    result.hit[0].field['documentid']
+  end
+
+  def nearest_neighbor_query(field, rank_profile, embed, parameters, url_encode)
+    query = "?yql=" + CGI.escape("select * from sources * where {targetHits:10}nearestNeighbor(#{field}, q)") +
+            "&ranking=#{rank_profile}&input.query(q)=#{CGI.escape(embed)}"
+    parameters.each { |name, value| query += "&#{name}=#{url_encode ? CGI.escape(value) : value}" }
+    query
+  end
+
+  # Returns the id of the nearest document, from a POST query with a JSON body
+  def nearest_document_by_post(field, rank_profile, embed, parameters)
+    body = { 'yql' => "select * from sources * where {targetHits:10}nearestNeighbor(#{field}, q)",
+             'ranking' => rank_profile, 'input.query(q)' => embed }.merge(parameters)
+    result = post_query(body)
+    assert_no_query_errors(result)
+    result.hit[0].field['documentid']
+  end
+
+  # Returns the values of the query tensor, from a GET query
+  def query_embedding_by_get(embed, parameters)
+    query_embedding_values(search(multimodal_embedding_query_path(embed, parameters)))
+  end
+
+  def multimodal_embedding_query_path(embed, parameters)
+    query = "?yql=select+*+from+sources+*+where+sddocname+contains+%22doc%22&hits=1&format=json" +
+            "&ranking.features.query(embedding)=#{CGI.escape(embed)}"
+    parameters.each { |name, value| query += "&#{name}=#{CGI.escape(value)}" }
+    query
+  end
+
+  # Returns the values of the query tensor, from a POST query with a JSON body
+  def query_embedding_by_post(embed, parameters)
+    body = { 'yql' => 'select * from sources * where sddocname contains "doc"', 'hits' => 1,
+             'ranking.features.query(embedding)' => embed }.merge(parameters)
+    query_embedding_values(post_query(body))
+  end
+
+  def query_embedding_values(result)
+    assert_no_query_errors(result)
+    result.json['root']['children'][0]['fields']['summaryfeatures']['query(embedding)']['values']
+  end
+
+  # Vespa's default query timeout, 500 ms, also limits the calls to the embedder in the query
+  def post_query(body)
+    vespa.container.values.first.post_search('/search/', JSON.generate({ 'timeout' => '10s' }.merge(body)), 0,
+                                             { 'Content-Type' => 'application/json' })
+  end
+
+  # A failed query has errors and no hits, and its errors explain the failure
+  def assert_no_query_errors(result)
+    errors = result.json['root']['errors']
+    assert(errors.nil?, "The query failed: #{errors}")
   end
 
   def start_vespa
