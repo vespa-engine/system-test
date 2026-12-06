@@ -5,8 +5,8 @@
   </admin>
   <container id="default" version="1.0">
     <component id="mxbai" type="hugging-face-embedder">
-      <transformer-model url="https://huggingface.co/mixedbread-ai/mxbai-embed-large-v1/resolve/main/onnx/model_quantized.onnx"/>
-      <tokenizer-model url="https://huggingface.co/mixedbread-ai/mxbai-embed-large-v1/raw/main/tokenizer.json"/>
+      <transformer-model url="https://data.vespa-cloud.com/onnx_models/mixedbread-ai/mxbai-embed-large-v1/model_quantized.onnx"/>
+      <tokenizer-model url="https://data.vespa-cloud.com/onnx_models/mixedbread-ai/mxbai-embed-large-v1/tokenizer.json"/>
       <normalize>true</normalize>
       <pooling-strategy>cls</pooling-strategy>
     </component>
