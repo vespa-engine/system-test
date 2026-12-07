@@ -1,0 +1,79 @@
+# Copyright Vespa.ai. All rights reserved.
+
+schema doc {
+
+  document doc {
+
+    field title type string {
+      indexing: index | summary
+    }
+
+    field image type raw {}
+
+  }
+
+  field text_embedding type tensor<float>(x[1024]) {
+    indexing: input title | embed voyage-multimodal | attribute | summary
+    attribute {
+      distance-metric: angular
+    }
+  }
+
+  field image_embedding type tensor<float>(x[1024]) {
+    indexing: input image | embed voyage-multimodal | attribute | summary
+    attribute {
+      distance-metric: angular
+    }
+  }
+
+  field embedding type tensor<float>(x[1024]) {
+    indexing: input title, input image | embed voyage-multimodal | attribute | summary
+    attribute {
+      distance-metric: angular
+    }
+  }
+
+  field embedding_with_fallback type tensor<float>(x[1024]) {
+    indexing: (input title || ""), input image | embed voyage-multimodal | attribute | summary
+    attribute {
+      distance-metric: angular
+    }
+  }
+
+  rank-profile fallback {
+    inputs {
+      query(q) tensor<float>(x[1024])
+    }
+    first-phase {
+      expression: closeness(field, embedding_with_fallback)
+    }
+  }
+
+  rank-profile text {
+    inputs {
+      query(q) tensor<float>(x[1024])
+    }
+    first-phase {
+      expression: closeness(field, text_embedding)
+    }
+  }
+
+  rank-profile image {
+    inputs {
+      query(q) tensor<float>(x[1024])
+    }
+    first-phase {
+      expression: closeness(field, image_embedding)
+    }
+  }
+
+  rank-profile text_and_image {
+    inputs {
+      query(q) tensor<float>(x[1024])
+    }
+    first-phase {
+      expression: closeness(field, embedding)
+    }
+  }
+
+}
