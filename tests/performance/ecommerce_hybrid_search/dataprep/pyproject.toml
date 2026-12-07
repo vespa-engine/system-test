@@ -11,7 +11,7 @@ dependencies = [
     "numpy",
     "datasets",
     "tqdm",
-    "transformers",
+    "transformers>=5.25.0",
     "sentence-transformers",
     "torch>=2.14.1",
     "pillow>=13.0.0",
