@@ -13,6 +13,9 @@ schema test {
       attribute: fast-rank
       attribute: searchable-labels
     }
+    field sv_scan type tensor<float>(x{}) {
+      indexing: attribute
+    }
     field ws type weightedset<string> {
       indexing: attribute
       attribute: fast-search
@@ -44,6 +47,21 @@ schema test {
   rank-profile dotproduct {
     first-phase {
       expression: rawScore(ws)
+    }
+  }
+  rank-profile stdp {
+    first-phase {
+      expression: rawScore(sv)
+    }
+  }
+  rank-profile stdp_fast {
+    first-phase {
+      expression: rawScore(sv_fast)
+    }
+  }
+  rank-profile stdp_scan {
+    first-phase {
+      expression: rawScore(sv_scan)
     }
   }
   rank-profile bruteforce inherits base {
