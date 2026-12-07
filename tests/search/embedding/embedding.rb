@@ -80,8 +80,8 @@ class Embedding < SearchTest
   def colbert_embedder_component_fp16
     Component.new('colbert').
       type('colbert-embedder').
-      param('transformer-model', '', {'model-id' => 'ignored-on-selfhosted', 'url' => 'https://huggingface.co/mixedbread-ai/mxbai-colbert-large-v1/resolve/main/onnx/model_fp16.onnx'}).
-      param('tokenizer-model', '', {'model-id' => 'ignored-on-selfhosted', 'url' => 'https://huggingface.co/mixedbread-ai/mxbai-colbert-large-v1/raw/main/tokenizer.json'})
+      param('transformer-model', '', {'model-id' => 'ignored-on-selfhosted', 'url' => 'https://data.vespa-cloud.com/onnx_models/mixedbread-ai/mxbai-colbert-large-v1/model_fp16.onnx'}).
+      param('tokenizer-model', '', {'model-id' => 'ignored-on-selfhosted', 'url' => 'https://data.vespa-cloud.com/onnx_models/mixedbread-ai/mxbai-colbert-large-v1/tokenizer.json'})
  end
 
   def splade_embedder_component
