@@ -21,8 +21,10 @@ class GarbageCollection < VdsTest
     }
   end
 
-  def wait_until_n_docs_remain(n)
-    while vespa.storage["storage"].get_document_count() != n do
+  def wait_until_n_docs_remain(n, timeout = 300)
+    deadline = Time.now + timeout
+    while (count = vespa.storage["storage"].get_document_count()) != n do
+      flunk("Timed out waiting for #{n} documents to remain, still #{count}") if Time.now > deadline
       sleep 1
     end
   end
@@ -59,6 +61,32 @@ class GarbageCollection < VdsTest
     config_generation = get_generation(deploy_gc_app(false)).to_i
     wait_for_reconfig(config_generation)
     crosscheck_bucket_consistency
+  end
+
+  # Non-ASCII characters in the GC selection must survive config generation
+  # and be parseable by the distributor (https://github.com/vespa-engine/vespa/issues/38636)
+  def test_garbagecollection_with_non_ascii_selection
+    deploy_app(default_app)
+    start
+
+    10.times { |i|
+      doc = Document.new("id:storage_test:music:n=1234:#{i}").
+        add_field("title", i.even? ? "café" : "cafe")
+      vespa.document_api_v1.put(doc)
+    }
+
+    deploy_app(default_app.doc_type("music", 'music.title == "café"').
+               garbagecollection(true).garbagecollectioninterval(1))
+
+    wait_until_n_docs_remain(5)
+    10.times { |i|
+      doc = vespa.document_api_v1.get("id:storage_test:music:n=1234:#{i}")
+      if i.even?
+        assert(doc != nil, "Expected document #{i} to be kept")
+      else
+        assert_equal(nil, doc, "Expected document #{i} to be garbage collected")
+      end
+    }
   end
 
 end
