@@ -55,8 +55,7 @@
         { "id" : "searchnode-reserved-memory-factor", "rules" : [ { "value" : 1.0 } ] },
         { "id" : "sort-blueprints-by-cost", "rules" : [ { "value" : true } ] },
         { "id" : "enable-landlock", "rules" : [ { "value" : true } ] },
-        { "id" : "allow-struct-field-index", "rules" : [ { "value" : "allow" } ] },
-        { "id" : "max-content-node-maintenance-op-concurrency", "rules" : [ { "value" : 100  } ] }
+        { "id" : "allow-struct-field-index", "rules" : [ { "value" : "allow" } ] }
     ]
 
 }
