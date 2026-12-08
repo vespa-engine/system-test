@@ -323,10 +323,7 @@ class Embedding < SearchTest
   def test_voyage_embedder
     set_description("Test Voyage AI embedder")
 
-    # Fail immediately if API key is not available
-    if ENV['VESPA_SECRET_VOYAGE_API_KEY'].nil? || ENV['VESPA_SECRET_VOYAGE_API_KEY'].empty?
-      assert(false, "VESPA_SECRET_VOYAGE_API_KEY environment variable must be set")
-    end
+    assert_voyage_api_key_set
 
     deploy_app(
       SearchApp.new.
@@ -346,10 +343,7 @@ class Embedding < SearchTest
   def test_voyage_multimodal_embedder
     set_description("Test Voyage AI embedding of a text, of an image, and of a text and an image into one embedding")
 
-    # Fail immediately if API key is not available
-    if ENV['VESPA_SECRET_VOYAGE_API_KEY'].nil? || ENV['VESPA_SECRET_VOYAGE_API_KEY'].empty?
-      assert(false, "VESPA_SECRET_VOYAGE_API_KEY environment variable must be set")
-    end
+    assert_voyage_api_key_set
 
     deploy_app(
       SearchApp.new.
@@ -366,10 +360,7 @@ class Embedding < SearchTest
   def test_voyage_contextualized_embeddings
     set_description("Test Voyage AI contextualized chunk embeddings")
 
-    # Fail immediately if API key is not available
-    if ENV['VESPA_SECRET_VOYAGE_API_KEY'].nil? || ENV['VESPA_SECRET_VOYAGE_API_KEY'].empty?
-      assert(false, "VESPA_SECRET_VOYAGE_API_KEY environment variable must be set")
-    end
+    assert_voyage_api_key_set
 
     deploy_app(
       SearchApp.new.
@@ -382,6 +373,12 @@ class Embedding < SearchTest
     start_vespa
     feed_and_wait_for_docs("doc", 12, :file => selfdir + "12-docs-chunked.json")
     verify_voyage_contextualized_embeddings
+  end
+
+  # Fail immediately if API key is not available
+  def assert_voyage_api_key_set
+    key = ENV['VESPA_SECRET_VOYAGE_API_KEY']
+    assert(!(key.nil? || key.empty?), "VESPA_SECRET_VOYAGE_API_KEY environment variable must be set")
   end
 
   def test_embedder_exceptions
