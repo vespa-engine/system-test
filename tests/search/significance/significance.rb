@@ -133,8 +133,8 @@ class SignificanceTest < IndexedStreamingSearchTest
     result = search({'yql' => 'select * from sources * where text contains alternatives({"hello":1.0,"world":1.0})', 'format' => 'json'}).json
     puts "hello world => #{result}"
     significance_value = result["root"]["children"][0]["fields"]["summaryfeatures"]["term(0).significance"]
-    # will get results as for "hello" { frequency: 3, count: 12 }
-    exp_significance = calculate_legacy_significance(3, 12)
+    # will get results as for "world" { frequency: 5, count: 12 }
+    exp_significance = calculate_legacy_significance(5, 12)
     assert_approx(exp_significance, significance_value)
   end
 
