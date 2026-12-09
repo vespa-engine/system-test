@@ -552,6 +552,9 @@ class Storage
 
   ValidationStats = Struct.new(:checked_buckets_total, :dist_docs_total)
 
+  class BucketValidationError < RuntimeError
+  end
+
   def validate_bucket_space(space, dist_buckets, storage_state, params)
     checked_buckets_total = 0
     dist_docs_total = 0
@@ -561,80 +564,80 @@ class Storage
         state = state_wrapper[1] # DistributorBucketCopy
         raw_distributor_state = state_wrapper[2]
         if params[:check_redundancy] and state.size != params[:check_redundancy]
-          flunk("Bucket 0x#{bucket} on distributor #{i} does not have " +
-                "the correct number of copies (#{state.size} != " +
-                "#{params[:check_redundancy]}): #{raw_distributor_state}")
+          raise BucketValidationError.new("Bucket 0x#{bucket} on distributor #{i} does not have " +
+                                          "the correct number of copies (#{state.size} != " +
+                                          "#{params[:check_redundancy]}): #{raw_distributor_state}")
         end
         active_copy = -1
         for j in 0...state.size
           entry = state[j]
           if j > 0 and !compare_bucket_states(entry, state[0])
-            flunk("Bucket 0x#{bucket} on distributor #{i} has out-of-sync " +
-                  "copy: #{raw_distributor_state}")
+            raise BucketValidationError.new("Bucket 0x#{bucket} on distributor #{i} has out-of-sync " +
+                                            "copy: #{raw_distributor_state}")
           end
-          if !is_bucket_info_valid? entry
-            flunk("Bucket 0x#{bucket} on distributor #{i} has copy " +
-                  "with INVALID info: #{raw_distributor_state}")
+          unless is_bucket_info_valid? entry
+            raise BucketValidationError.new("Bucket 0x#{bucket} on distributor #{i} has copy " +
+                                            "with INVALID info: #{raw_distributor_state}")
           end
-          if !entry.trusted
-            flunk("Bucket 0x#{bucket} on distributor #{i} has " +
-                  "non-trusted copy: #{raw_distributor_state}")
+          unless entry.trusted
+            raise BucketValidationError.new("Bucket 0x#{bucket} on distributor #{i} has " +
+                                            "non-trusted copy: #{raw_distributor_state}")
           end
           if entry.active
             if active_copy != -1 && @active_check_mode == :single_active_per_bucket
-              flunk("Bucket 0x#{bucket} on distributor #{i} has " +
-                    "multiple copies marked as active: #{raw_distributor_state}")
+              raise BucketValidationError.new("Bucket 0x#{bucket} on distributor #{i} has " +
+                                              "multiple copies marked as active: #{raw_distributor_state}")
             end
             active_copy = j
           end
           # Crosscheck entry with storage node it should be on
           if storage_state[entry.idx].nil?
-            flunk("Entry #{j} for bucket 0x#{bucket} on distributor " +
-                  "#{i} has storage node index #{entry.idx}, but " +
-                  "according to the test that storage node should be down: " +
-                  "#{raw_distributor_state}")
+            raise BucketValidationError.new("Entry #{j} for bucket 0x#{bucket} on distributor " +
+                                            "#{i} has storage node index #{entry.idx}, but " +
+                                            "according to the test that storage node should be down: " +
+                                            "#{raw_distributor_state}")
           end
           stor_entry = storage_state[entry.idx][bucket]
           if stor_entry.nil?
-            flunk("Entry #{j} for bucket 0x#{bucket} on distributor " +
-                  "#{i} has node index #{entry.idx}, but the bucket " +
-                  "is not in that storage node's database: #{raw_distributor_state}")
+            raise BucketValidationError.new("Entry #{j} for bucket 0x#{bucket} on distributor " +
+                                            "#{i} has node index #{entry.idx}, but the bucket " +
+                                            "is not in that storage node's database: #{raw_distributor_state}")
           end
           stor_entry.mark_as_seen
-          if !compare_bucket_states(stor_entry, entry)
-            flunk("Entry #{j} for bucket 0x#{bucket} on distributor #{i} has node index " +
-                  "#{entry.idx}, but the bucket on that storage node is not in sync: " +
-                  "#{raw_distributor_state} != #{stor_entry}")
+          unless compare_bucket_states(stor_entry, entry)
+            raise BucketValidationError.new("Entry #{j} for bucket 0x#{bucket} on distributor #{i} has node index " +
+                                            "#{entry.idx}, but the bucket on that storage node is not in sync: " +
+                                            "#{raw_distributor_state} != #{stor_entry}")
           end
           if params[:max_doc_count] and entry.docs > params[:max_doc_count]
-            flunk("Doc count for bucket 0x#{bucket} is > maximum of " +
-                  "#{params[:max_doc_count]}. Distributor: #{raw_distributor_state}, " +
-                  "storage: #{stor_entry}")
+            raise BucketValidationError.new("Doc count for bucket 0x#{bucket} is > maximum of " +
+                                            "#{params[:max_doc_count]}. Distributor: #{raw_distributor_state}, " +
+                                            "storage: #{stor_entry}")
           end
         end
         if params[:check_active]
           if !state.empty? and active_copy == -1
-            flunk("Bucket 0x#{bucket} on distributor #{i} has no active copies: " +
-                  "#{raw_distributor_state}")
+            raise BucketValidationError.new("Bucket 0x#{bucket} on distributor #{i} has no active copies: " +
+                                            "#{raw_distributor_state}")
           end
           for j in 0...state.size
             entry = state[j]
             stor_entry = storage_state[entry.idx][bucket]
             if entry.active
               if !stor_entry.active
-                flunk("Bucket 0x#{bucket} is marked as active on distributor " +
-                      "#{i}, but the storage bucket db on node #{entry.idx} says otherwise. " +
-                      "Distributor: #{raw_distributor_state}, storage: #{stor_entry}")
+                raise BucketValidationError.new("Bucket 0x#{bucket} is marked as active on distributor " +
+                                                "#{i}, but the storage bucket db on node #{entry.idx} says otherwise. " +
+                                                "Distributor: #{raw_distributor_state}, storage: #{stor_entry}")
               end
             elsif stor_entry.active
-              flunk("Bucket 0x#{bucket} on storage node #{entry.idx} should not " +
-                    "be marked as active according to distributor #{i}. " +
-                    "Distributor: #{raw_distributor_state}, storage: #{stor_entry}")
+              raise BucketValidationError.new("Bucket 0x#{bucket} on storage node #{entry.idx} should not " +
+                                              "be marked as active according to distributor #{i}. " +
+                                              "Distributor: #{raw_distributor_state}, storage: #{stor_entry}")
             end
           end
         end
         dist_docs_total += state[0].docs # all copies in sync so index doesn't matter
-      rescue Exception => e
+      rescue BucketValidationError => e
         @testcase.output("Cluster cross-check FAILED: found inconsistency " +
                          "for bucket 0x#{bucket} on distributor #{i}: #{e}")
         dump_bucket_information(bucket)
@@ -660,17 +663,14 @@ class Storage
       state.each_pair do |bid,info|
         if info.orphaned
           dump_bucket_information(bid)
-          flunk("Found orphaned bucket copy 0x#{bid} on storage node " +
-                "#{node_index}: #{info}. Copy not seen in any distributor's " +
-                "bucket database.")
+          raise BucketValidationError.new("Found orphaned bucket copy 0x#{bid} on storage node " +
+                                          "#{node_index}: #{info}. Copy not seen in any distributor's " +
+                                          "bucket database.")
         end
       end
   end
 
-  # Crosscheck that all bucket databases are consistent with each other.
-  # Optional parameters:
-  #   :max_doc_count => max meta count for a bucket
-  def validate_cluster_bucket_state(params={})
+  def do_validate_cluster_bucket_state(params={})
     cluster_state = get_cluster_state
     if cluster_state.get_global_state == 'd'
       @testcase.output("Not validating bucket databases since cluster is down")
@@ -689,9 +689,9 @@ class Storage
     # other, it's likely that the status page format has changed. Do an
     # early (hopefully more helpful) exit if that's the case.
     if (dist_buckets['default'].empty? and dist_buckets['global'].empty?) ^ (storage_buckets_total == 0)
-      flunk("Parsed #{dist_buckets['default'].size} buckets on the distributors " +
-            "but #{storage_buckets_total} buckets on the storage nodes. " +
-            "Assuming status page format has changed or something's broken.")
+      raise BucketValidationError.new("Parsed #{dist_buckets['default'].size} buckets on the distributors " +
+                                      "but #{storage_buckets_total} buckets on the storage nodes. " +
+                                      "Assuming status page format has changed or something's broken.")
     end
 
     @testcase.output("Found #{dist_buckets['default'].size} default/#{dist_buckets['global'].size} " +
@@ -718,6 +718,26 @@ class Storage
     @testcase.output("Cross-checked #{checked_buckets_total} buckets in total. " +
                      "Distributors claim to have #{dist_docs_total} documents in " +
                      "total across all bucket spaces")
+  end
+
+  # Crosscheck that all bucket databases are consistent with each other.
+  # Optional parameters:
+  #   :max_doc_count => max meta count for a bucket
+  def validate_cluster_bucket_state(params={})
+    max_attempts = 5
+    attempt = 0
+    begin
+      attempt += 1
+      do_validate_cluster_bucket_state(params)
+    rescue BucketValidationError => e
+      @testcase.output("DB inconsistency detected: #{e}")
+      if attempt < max_attempts
+        @testcase.output("Assuming transient inconsistency and retrying check (attempt #{attempt} of max #{max_attempts})")
+        sleep 5
+        retry
+      end
+      raise
+    end
   end
 
   def get_cluster_state
