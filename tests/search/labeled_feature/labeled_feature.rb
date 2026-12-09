@@ -266,6 +266,66 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
       assert_equal(default_features.size + RAW_SCORE_LABELS.size, mf.size, "Unexpected match features: #{mf.keys}")
       assert_relevancy_of(expected_cells(sum_feature, items, doc).values.sum, hit, doc)
     end
+    assert_legacy_profile(recall, rank_items, params)
+  end
+
+  # Compares labeled() with the older features it can emulate: bm25_for_labels(F) and elementwise(bm25(F)).
+  # Both are checked against the model, and when every term searching F carries a label, the elementwise
+  # feature is also compared directly with its emulation (a reduce over the labels).
+  def assert_legacy_profile(recall, rank_items = [], params = [])
+    items = recall + rank_items
+    run_query(recall, rank_items, 'legacy', params).each do |doc, hit|
+      mf = hit.field['matchfeatures']
+      INDEX_FIELDS.each do |field|
+        for_labels = Feature.new('bm25', 'field' => field, 'label' => 'label')
+        exp_cells = expected_cells(for_labels, items, doc)
+        assert_tensor_feature(exp_cells, mf, "bm25_for_labels(#{field})", for_labels.type, ['label'], doc)
+        assert_tensor_feature(exp_cells, mf, for_labels.name, for_labels.type, ['label'], doc)
+
+        per_element = Feature.new('bm25', 'field' => field, 'elements' => 'x', 'label' => 'l')
+        emulated = sum_over_labels(expected_cells(per_element, items, doc))
+        assert_tensor_feature(emulated, mf, "labeled_elementwise_#{field}", 'tensor<float>(x{})', ['x'], doc)
+        # elementwise(bm25(F)) scores all the terms searching F, as if they all had the same label
+        all_terms = searched_terms(items).map { |term| Term.new(term.field, term.word, 'all') }
+        exp_elementwise = sum_over_labels(expected_cells(per_element, all_terms, doc))
+        elementwise = "elementwise(bm25(#{field}),x,float)"
+        assert_tensor_feature(exp_elementwise, mf, elementwise, 'tensor<float>(x{})', ['x'], doc)
+        if searched_terms(items).select { |term| term.field == field }.all? { |term| !term.label.nil? }
+          assert_same_cells(mf, elementwise, "labeled_elementwise_#{field}", doc)
+        end
+      end
+    end
+  end
+
+  # Asserts that the features _name_ and _other_name_ (both tensors with a single mapped dimension) have
+  # the same cells
+  def assert_same_cells(features, name, other_name, doc)
+    cells = features[name]['cells']
+    other_cells = features[other_name]['cells']
+    puts "assert_same_cells (document #{doc}): #{name}: #{cells}, #{other_name}: #{other_cells}"
+    assert_equal(cells.keys.sort, other_cells.keys.sort, "Cells of #{name} and #{other_name} for document #{doc}")
+    cells.each do |label, value|
+      assert_approx(value, other_cells[label], EPS,
+                    "Cell #{label} of #{name} and #{other_name} for document #{doc}: #{value} vs #{other_cells[label]}")
+    end
+  end
+
+  # The terms (also those in labeled() wrappers) among the query _items_
+  def searched_terms(items)
+    items.flat_map do |item|
+      if item.is_a?(Wrapper)
+        searched_terms([item.child])
+      else
+        item.is_a?(Term) ? [item] : []
+      end
+    end
+  end
+
+  # The cells of a tensor with an 'l' dimension, summed over the labels in it
+  def sum_over_labels(cells)
+    result = Hash.new(0.0)
+    cells.each { |address, value| result[address.reject { |dim, _| dim == 'l' }] += value }
+    result
   end
 
   # The bm25 scores with the k1 and b of bm25(content)

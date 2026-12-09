@@ -82,6 +82,43 @@ schema test {
   }
 
   # Per-clause query weights applied to the bm25 scores of the labeled terms
+  # The older features labeled() can emulate: bm25_for_labels(F) is labeled(bm25, field: F, label: label),
+  # and elementwise(bm25(F), x, float) sums labeled(bm25, field: F, elements: x, label: l) over the labels
+  # when every term searching F carries a label. The elementwise feature has its own properties.
+  rank-profile legacy {
+    inputs {
+      query(q) tensor<float>(xyz[3])
+      query(qc) tensor<float>(category{})
+    }
+    rank-properties {
+      bm25(content).averageFieldLength: 4.0
+      bm25(content).averageElementLength: 4.0
+      bm25(contenta).averageFieldLength: 8.0
+      bm25(contenta).averageElementLength: 4.0
+      elementwise(bm25(content),x,float).averageElementLength: 4.0
+      elementwise(bm25(contenta),x,float).averageElementLength: 4.0
+    }
+    function labeled_elementwise_content() {
+      expression: reduce(labeled(bm25, field: content, elements: x, label: l), sum, l)
+    }
+    function labeled_elementwise_contenta() {
+      expression: reduce(labeled(bm25, field: contenta, elements: x, label: l), sum, l)
+    }
+    first-phase {
+      expression: reduce(labeled(bm25, label: l), sum)
+    }
+    match-features {
+      bm25_for_labels(content)
+      bm25_for_labels(contenta)
+      labeled(bm25, field: content, label: label)
+      labeled(bm25, field: contenta, label: label)
+      elementwise(bm25(content),x,float)
+      elementwise(bm25(contenta),x,float)
+      labeled_elementwise_content
+      labeled_elementwise_contenta
+    }
+  }
+
   rank-profile weighted {
     inputs {
       query(clause_weight) tensor<float>(clause{})
