@@ -1,8 +1,10 @@
 # Copyright Vespa.ai. All rights reserved.
 
 require 'environment'
+require 'test/unit/assertions'
 
 class Distributor < VDSNode
+  include Test::Unit::Assertions
 
   def initialize(*args)
     super(*args)
