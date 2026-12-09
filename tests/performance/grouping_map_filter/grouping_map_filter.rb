@@ -115,7 +115,7 @@ class GroupingMapFilterPerformanceTest < PerformanceTest
     system_fbench.start
     fbench = Perf::Fbench.new(@container, @container.name, @container.http_port)
     fbench.max_line_size = 10000
-    fbench.runtime = 30
+    fbench.runtime = 15
     fbench.clients = 1
     fbench.ignore_first = 100
     fbench.query(query_file(field_type, value_type, num_operators))
