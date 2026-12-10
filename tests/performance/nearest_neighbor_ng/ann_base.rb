@@ -3,6 +3,7 @@
 require 'performance_test'
 require 'app_generator/search_app'
 require 'performance/fbench'
+require 'schema_template_utils'
 
 # Base class for performance tests of nearest neighbor search, independent of the data set:
 # deploying an application with NearestNeighborRecallSearcher, feeding (a feed file or the output of a command),
@@ -76,6 +77,8 @@ class AnnBase < PerformanceTest
     app
   end
 
+  include SchemaTemplateUtils
+
   # Deploys the schema schemas/<schema>/test.sd and starts Vespa. The test sets @num_documents (the first vectors of
   # the data set are fed), @num_queries_for_benchmark (the queries in each query file), and @num_queries_for_recall (the first
   # queries of each query file used to calculate the recall).
@@ -86,24 +89,6 @@ class AnnBase < PerformanceTest
     deploy_app(create_app(sd_file, threads_per_search: threads_per_search))
     start
     print_hardware_details
-  end
-
-  # Returns the path of a copy of the schema file with each placeholder %{<key>} replaced by its value in substitutions,
-  # or the schema file itself if there are no substitutions. Fails if a key is not in the schema or a placeholder is left.
-  def templated_schema(sd_file, substitutions)
-    return sd_file if substitutions.empty?
-    sd = File.read(sd_file)
-    substitutions.each do |key, value|
-      assert(sd.include?("%{#{key}}"), "Placeholder %{#{key}} not found in #{sd_file}")
-      sd = sd.gsub("%{#{key}}", value.to_s)
-    end
-    left = sd[/%\{\w+\}/]
-    assert(left.nil?, "No substitution for placeholder #{left} in #{sd_file}")
-    gen_dir = dirs.tmpdir + "templated_schema/"
-    FileUtils.mkdir_p(gen_dir)
-    gen_file = gen_dir + File.basename(sd_file)
-    File.write(gen_file, sd)
-    gen_file
   end
 
   def container
