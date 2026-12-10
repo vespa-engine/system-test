@@ -8,6 +8,7 @@ schema test {
     }
     field pos type tensor(x[2]) {
       indexing: attribute | index | summary
+      %{QUANTIZATION}
       index {
         hnsw {
           max-links-per-node: 4

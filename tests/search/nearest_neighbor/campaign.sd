@@ -4,6 +4,7 @@ schema campaign {
   document campaign {
     field cpos type tensor(x[2]) {
       indexing: attribute | summary
+      %{QUANTIZATION}
     }
     field title type string {
       indexing: index | summary

@@ -8,7 +8,9 @@ schema test {
     }
     field pos type tensor(a{},b{},x[2]) {
       indexing: attribute | index | summary
-      # attribute: fast-rank
+      # These are substituted by the test based on the tested configuration
+      %{FAST_RANK}
+      %{QUANTIZATION}
       index {
         hnsw {
           max-links-per-node: 4
