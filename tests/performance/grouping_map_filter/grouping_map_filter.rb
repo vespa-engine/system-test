@@ -142,8 +142,9 @@ class GroupingMapFilterPerformanceTest < PerformanceTest
       NUM_OPERATORS.each do |num_operators|
         diy_map_counts = filtered_counts("diy_map", key_type, value_type, num_operators)
         fastsearch_map_counts = filtered_counts("fastsearch_map", key_type, value_type, num_operators)
-        puts "Key type #{key_type}, value type #{value_type}, #{num_operators} in operators: " +
-             "counts #{diy_map_counts.min} to #{diy_map_counts.max}"
+        puts "Key type #{key_type}, value type #{value_type}, #{num_operators} in operators:"
+        puts "  diy_map counts:        #{diy_map_counts.join(", ")}"
+        puts "  fastsearch_map counts: #{fastsearch_map_counts.join(", ")}"
         assert(diy_map_counts.all? { |count| count > 0 })
         assert_equal(diy_map_counts, fastsearch_map_counts,
                      "counts for key type #{key_type}, value type #{value_type} and #{num_operators} in operators")
