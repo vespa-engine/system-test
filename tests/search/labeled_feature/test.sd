@@ -1,5 +1,9 @@
 # Copyright Vespa.ai. All rights reserved.
 schema test {
+  struct person {
+    field name type string {}
+    field year type int {}
+  }
   document test {
     field content type string {
       indexing: index | summary
@@ -11,6 +15,16 @@ schema test {
     }
     field tags type array<string> {
       indexing: attribute | summary
+    }
+    # Searched with sameElement, for elementwise(matches(persons))
+    field persons type array<person> {
+      indexing: summary
+      struct-field name {
+        indexing: attribute
+      }
+      struct-field year {
+        indexing: attribute
+      }
     }
     field categories type tensor<float>(category{}) {
       indexing: attribute | summary
@@ -85,6 +99,9 @@ schema test {
   # The older features labeled() can emulate: bm25_for_labels(F) is labeled(bm25, field: F, label: label),
   # and elementwise(bm25(F), x, float) sums labeled(bm25, field: F, elements: x, label: l) over the labels
   # when every term searching F carries a label. The elementwise feature has its own properties.
+  # Likewise matches_for_labels(F) has the cells of labeled(item, field: F, label: label) (but always the
+  # value 1), and elementwise(matches(F), x, float) those of labeled(item, field: F, elements: x, label: l)
+  # reduced over the labels, when every sameElement searching F carries a label.
   rank-profile legacy {
     inputs {
       query(q) tensor<float>(xyz[3])
@@ -104,6 +121,9 @@ schema test {
     function labeled_elementwise_contenta() {
       expression: reduce(labeled(bm25, field: contenta, elements: x, label: l), sum, l)
     }
+    function labeled_elementwise_matches_persons() {
+      expression: reduce(labeled(item, field: persons, elements: x, label: l), max, l)
+    }
     first-phase {
       expression: reduce(labeled(bm25, label: l), sum)
     }
@@ -116,6 +136,18 @@ schema test {
       elementwise(bm25(contenta),x,float)
       labeled_elementwise_content
       labeled_elementwise_contenta
+      matches_for_labels
+      matches_for_labels(content)
+      matches_for_labels(contenta)
+      matches_for_labels(tags)
+      matches_for_labels(persons)
+      labeled(item, label: label)
+      labeled(item, field: content, label: label)
+      labeled(item, field: contenta, label: label)
+      labeled(item, field: tags, label: label)
+      labeled(item, field: persons, label: label)
+      elementwise(matches(persons),x,float)
+      labeled_elementwise_matches_persons
     }
   }
 

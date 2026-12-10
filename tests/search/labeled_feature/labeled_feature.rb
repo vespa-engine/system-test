@@ -13,13 +13,16 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
   DOCS = [
     { 'content' => ['a a a b c d e'], 'contenta' => ['a a a1 b c d e', 'a a2 a2 b2 c2 d2 e2'], 'tags' => ['red', 'blue'],
       'coordinates' => [1.0, 0.0, 0.0], 'categories' => { 'sports' => 2.0, 'news' => 1.0 },
-      'interests' => { 'a' => 2, 'b' => 3 }, 'latitude' => 63.1, 'manual_zcurve' => ['5'] },
+      'interests' => { 'a' => 2, 'b' => 3 }, 'latitude' => 63.1, 'manual_zcurve' => ['5'],
+      'persons' => [['john', 1980], ['jane', 1990]] },
     { 'content' => ['a a b'],         'contenta' => ['a1 a1 b1', 'a a b'],                      'tags' => ['red'],
       'coordinates' => [0.0, 1.0, 0.0], 'categories' => { 'news' => 3.0 },
-      'interests' => { 'b' => 1 }, 'latitude' => 63.2, 'manual_zcurve' => ['7'] },
+      'interests' => { 'b' => 1 }, 'latitude' => 63.2, 'manual_zcurve' => ['7'],
+      'persons' => [['jane', 1985], ['john', 1980], ['john', 1990]] },
     { 'content' => ['a d'],           'contenta' => ['a d1', 'a2 d'],                           'tags' => ['green'],
       'coordinates' => [0.0, 0.0, 5.0], 'categories' => { 'music' => 1.0 },
-      'interests' => { 'c' => 4 }, 'latitude' => 63.5, 'manual_zcurve' => ['5'] }
+      'interests' => { 'c' => 4 }, 'latitude' => 63.5, 'manual_zcurve' => ['5'],
+      'persons' => [['bob', 1980]] }
   ]
   # The query vector for nearestNeighbor: the euclidean distances to the documents are 1, 1 and sqrt(27)
   QUERY_VECTOR = [1.0, 1.0, 0.0]
@@ -42,6 +45,12 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
 
   # A query term searching a single field, carrying a label unless _label_ is nil
   Term = Struct.new(:field, :word, :label)
+  # persons contains sameElement(name contains _name_, year = _year_), matching the elements with both
+  SameElement = Struct.new(:name, :year, :label) do
+    def field
+      'persons'
+    end
+  end
   # A labeled() query item wrapper, giving _score_ to _label_ when _child_ matches
   Wrapper = Struct.new(:child, :label, :score)
   # A nearestNeighbor query item searching field coordinates with query(q), carrying _label_. With
@@ -175,6 +184,7 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
                       'categories' => { 'cells' => fields['categories'].map { |c, v| { 'address' => { 'category' => c }, 'value' => v } } },
                       'interests' => fields['interests'],
                       'manual_zcurve' => fields['manual_zcurve'][0].to_i,
+                      'persons' => fields['persons'].map { |name, year| { 'name' => name, 'year' => year } },
                       'location' => { 'lat' => fields['latitude'], 'lng' => LONGITUDE } } }
     end
     file = dirs.tmpdir + 'docs.json'
@@ -208,6 +218,14 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
                     Term.new('contenta', 'a', 'single')]
     assert_default_profile(split_labels)
     assert_weighted_profile(split_labels)
+
+    # sameElement searching an array of struct: the item variant has the matching elements (with
+    # elements: as element ids), the bm25 variant nothing. The one with label se2 matches no element.
+    labeled_same_elements = [SameElement.new('john', 1980, 'se'), SameElement.new('jane', 1985, 'se'),
+                             SameElement.new('bob', 1990, 'se2'), Term.new('content', 'd', 'x')]
+    assert_default_profile(labeled_same_elements)
+    # An unlabeled sameElement only counts in elementwise(matches(persons))
+    assert_default_profile([SameElement.new('john', 1980, 'se'), SameElement.new('jane', 1990, nil)])
 
     # A labeled term searching an attribute: the item variant has it, the bm25 variant does not
     attribute = [Term.new('tags', 'red', 't'),
@@ -294,16 +312,53 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
           assert_same_cells(mf, elementwise, "labeled_elementwise_#{field}", doc)
         end
       end
+
+      # matches_for_labels(F) has a cell (with value 1) for each label of the matching items searching F, and
+      # matches_for_labels for those searching any field (also labeled() wrappers, which search no field):
+      # the same cells as labeled(item, ...), whose values may be other than 1, so only the cells are compared
+      [nil, 'content', 'contenta', 'tags', 'persons'].each do |field|
+        args = field.nil? ? { 'label' => 'label' } : { 'field' => field, 'label' => 'label' }
+        labeled = Feature.new('item', args)
+        exp_cells = expected_cells(labeled, items, doc)
+        assert_tensor_feature(exp_cells, mf, labeled.name, labeled.type, ['label'], doc)
+        for_labels = field.nil? ? 'matches_for_labels' : "matches_for_labels(#{field})"
+        assert_tensor_feature(exp_cells.transform_values { 1.0 }, mf, for_labels, 'tensor<float>(label{})', ['label'], doc)
+        assert_same_cells(mf, for_labels, labeled.name, doc, false)
+      end
+
+      # elementwise(matches(persons)) has a cell (with value 1) for each element matched by a sameElement
+      # searching persons, as if they all had the same label
+      per_element = Feature.new('item', 'field' => 'persons', 'elements' => 'x', 'label' => 'l')
+      same_elements = items.select { |item| item.is_a?(SameElement) }
+      all_same_elements = same_elements.map { |item| SameElement.new(item.name, item.year, 'all') }
+      exp_elementwise = sum_over_labels(expected_cells(per_element, all_same_elements, doc)).transform_values { 1.0 }
+      assert_tensor_feature(exp_elementwise, mf, 'elementwise(matches(persons),x,float)', 'tensor<float>(x{})', ['x'], doc)
+      emulated = max_over_labels(expected_cells(per_element, items, doc))
+      assert_tensor_feature(emulated, mf, 'labeled_elementwise_matches_persons', 'tensor<float>(x{})', ['x'], doc)
+      if same_elements.all? { |item| !item.label.nil? }
+        assert_same_cells(mf, 'elementwise(matches(persons),x,float)', 'labeled_elementwise_matches_persons', doc, false)
+      end
     end
   end
 
+  # The cells of a tensor with an 'l' dimension, with the max over the labels in it
+  def max_over_labels(cells)
+    result = {}
+    cells.each do |address, value|
+      key = address.reject { |dim, _| dim == 'l' }
+      result[key] = [result.fetch(key, value), value].max
+    end
+    result
+  end
+
   # Asserts that the features _name_ and _other_name_ (both tensors with a single mapped dimension) have
-  # the same cells
-  def assert_same_cells(features, name, other_name, doc)
+  # the same cells, also with the same values unless _compare_values_ is false
+  def assert_same_cells(features, name, other_name, doc, compare_values = true)
     cells = features[name]['cells']
     other_cells = features[other_name]['cells']
     puts "assert_same_cells (document #{doc}): #{name}: #{cells}, #{other_name}: #{other_cells}"
     assert_equal(cells.keys.sort, other_cells.keys.sort, "Cells of #{name} and #{other_name} for document #{doc}")
+    return unless compare_values
     cells.each do |label, value|
       assert_approx(value, other_cells[label], EPS,
                     "Cell #{label} of #{name} and #{other_name} for document #{doc}: #{value} vs #{other_cells[label]}")
@@ -397,6 +452,11 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
                  end
       return "({#{annotations.join(', ')}}#{operator})"
     end
+    if item.is_a?(SameElement)
+      same_element = "sameElement(name contains \"#{item.name}\", year = #{item.year})"
+      same_element = "({label: \"#{item.label}\"}#{same_element})" unless item.label.nil?
+      return "#{item.field} contains #{same_element}"
+    end
     if item.is_a?(SparseTensorWand)
       annotations = ["label: \"#{item.label}\"", "targetHits: #{DOCS.size + 7}"]
       annotations.push("scoreThreshold: #{item.threshold}") unless item.threshold.nil?
@@ -445,6 +505,11 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
 
   # The model of the documents and the feature
 
+  # Per element of persons: 1 if _same_element_ matches it, otherwise 0
+  def same_element_occurrences(same_element, doc)
+    DOCS[doc]['persons'].map { |name, year| (name == same_element.name && year == same_element.year) ? 1 : 0 }
+  end
+
   def occurrences(doc, field, word)
     DOCS[doc][field].map { |element| element.split.count(word) }
   end
@@ -458,6 +523,7 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
     return item.threshold.nil? || distance(doc) <= item.threshold if item.is_a?(NearestNeighbor)
     return dot_product(doc) > (item.threshold || 0.0) if item.is_a?(SparseTensorWand)
     return !operator_raw_score(item, doc).nil? if item.is_a?(RawScoreOperator)
+    return same_element_occurrences(item, doc).sum > 0 if item.is_a?(SameElement)
     if INDEX_FIELDS.include?(item.field)
       occurrences(doc, item.field, item.word).sum > 0
     else
@@ -557,6 +623,8 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
       next unless matches?(item, doc)
       address[args['fields']] = item.field if args.include?('fields')
       occs = INDEX_FIELDS.include?(item.field) ? occurrences(doc, item.field, item.word) : nil
+      # A sameElement has one position per matching element (and no bm25 score, as there is no index)
+      occs = same_element_occurrences(item, doc) if item.is_a?(SameElement)
       if feature.variant == 'item' && raw_score?(item)
         # An item setting a raw score gives it (summed), in element "0"
         address[args['elements']] = '0' if args.include?('elements')
@@ -573,7 +641,7 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
         else
           matched[address] = true
         end
-      elsif !occs.nil?
+      elsif !occs.nil? && INDEX_FIELDS.include?(item.field)
         lengths = element_lengths(doc, item.field)
         if args.include?('elements')
           occs.each_with_index do |n, element|
