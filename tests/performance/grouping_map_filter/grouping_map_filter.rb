@@ -8,6 +8,7 @@ class GroupingMapFilterPerformanceTest < PerformanceTest
 
   NUM_DOCS = 20_000 # all documents match the query
   NUM_OPERATORS = [1, 16]
+  NUM_QUERIES = 20 # different queries per query file
   # The map key and value types to test
   KEY_VALUE_TYPES = [["string", "string"], ["int", "string"], ["string", "int"], ["long", "long"]]
   FIELD_TYPES = ["diy_map", "fastsearch_map"]
@@ -115,32 +116,37 @@ class GroupingMapFilterPerformanceTest < PerformanceTest
         NUM_OPERATORS.each do |num_operators|
           file = query_file(field_type, key_type, value_type, num_operators)
           (exitcode, output) = execute(@container,
-                                       "ruby #{generator} query #{field_type} #{key_type} #{value_type} #{num_operators} > #{file}")
+                                       "ruby #{generator} query #{field_type} #{key_type} #{value_type} #{num_operators} #{NUM_QUERIES} > #{file}")
           assert_equal(0, exitcode)
         end
       end
     end
   end
 
-  def filtered_count(field_type, key_type, value_type, num_operators)
-    query = @container.execute("cat #{query_file(field_type, key_type, value_type, num_operators)}").strip
-    result = search(query.sub("/search/?", "") + "&format=json").json
-    assert_equal(NUM_DOCS, result["root"]["fields"]["totalCount"])
-    # root -> grouplist:foo -> group:string:q
-    result["root"]["children"][0]["children"][0]["children"][0]["fields"]["count()"]
+  # Returns the filtered count for each query in the query file.
+  def filtered_counts(field_type, key_type, value_type, num_operators)
+    queries = @container.execute("cat #{query_file(field_type, key_type, value_type, num_operators)}", :noecho => true).lines
+    assert_equal(NUM_QUERIES, queries.size)
+    queries.map do |query|
+      result = search(query.strip.sub("/search/?", "") + "&format=json").json
+      assert_equal(NUM_DOCS, result["root"]["fields"]["totalCount"])
+      # root -> grouplist:foo -> group:string:q
+      result["root"]["children"][0]["children"][0]["children"][0]["fields"]["count()"]
+    end
   end
 
   # For each key and value type combination, the diy map (array of key=value strings) and the fast-search map hold the same
-  # key-value pairs, and should thus give the same count.
+  # key-value pairs, and the query files filter on the same pairs, so each query should give the same count.
   def check_same_counts
     KEY_VALUE_TYPES.each do |key_type, value_type|
       NUM_OPERATORS.each do |num_operators|
-        diy_map_count = filtered_count("diy_map", key_type, value_type, num_operators)
-        fastsearch_map_count = filtered_count("fastsearch_map", key_type, value_type, num_operators)
-        puts "Key type #{key_type}, value type #{value_type}, #{num_operators} in operators: count #{diy_map_count}"
-        assert(diy_map_count > 0)
-        assert_equal(diy_map_count, fastsearch_map_count,
-                     "count for key type #{key_type}, value type #{value_type} and #{num_operators} in operators")
+        diy_map_counts = filtered_counts("diy_map", key_type, value_type, num_operators)
+        fastsearch_map_counts = filtered_counts("fastsearch_map", key_type, value_type, num_operators)
+        puts "Key type #{key_type}, value type #{value_type}, #{num_operators} in operators: " +
+             "counts #{diy_map_counts.min} to #{diy_map_counts.max}"
+        assert(diy_map_counts.all? { |count| count > 0 })
+        assert_equal(diy_map_counts, fastsearch_map_counts,
+                     "counts for key type #{key_type}, value type #{value_type} and #{num_operators} in operators")
       end
     end
   end

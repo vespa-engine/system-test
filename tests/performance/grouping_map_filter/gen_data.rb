@@ -4,7 +4,7 @@
 #
 # Usage:
 #   ruby gen_data.rb docs <num_docs> <key_type>:<value_type> ...
-#   ruby gen_data.rb query <field_type> <key_type> <value_type> <num_operators>
+#   ruby gen_data.rb query <field_type> <key_type> <value_type> <num_operators> <num_queries>
 #
 # where <field_type> is diy_map or fastsearch_map, <key_type> is string, int or long,
 # and <value_type> is string, int or long.
@@ -26,7 +26,9 @@
 #     }
 #   }
 #
-# A query filters on <num_operators> in() operators joined with "or".
+# Each query filters on <num_operators> in() operators joined with "or", each matching a randomly chosen
+# key-value pair. The pairs are chosen with a fixed seed, so diy_map and fastsearch_map queries are identical
+# except for the field type.
 
 require 'json'
 require 'uri'
@@ -84,12 +86,10 @@ def write_docs(num_docs, key_value_types)
   puts "]"
 end
 
-# Returns the in() operator with the given index (0-based) in a query.
-# Operators 0-7 match the 8 keys with the first (positive) value, operators 8-15 the 8 keys with the second
-# (negative) value, etc.
-def in_operator(field_type, key_type, value_type, index)
-  key = map_key(key_type, index % NUM_KEYS)
-  value = map_value(value_type, index / NUM_KEYS)
+# Returns the in() operator matching the key with key_index and the value with value_index.
+def in_operator(field_type, key_type, value_type, key_index, value_index)
+  key = map_key(key_type, key_index)
+  value = map_value(value_type, value_index)
   field = "my_#{key_type}_#{value_type}_map"
   case field_type
   when "diy_map"
@@ -103,11 +103,22 @@ def in_operator(field_type, key_type, value_type, index)
   end
 end
 
-def query_url(field_type, key_type, value_type, num_operators)
-  filter = (0...num_operators).map { |index| in_operator(field_type, key_type, value_type, index) }.join(" or ")
+def query_url(field_type, key_type, value_type, pair_indexes)
+  filter = pair_indexes.map do |pair_index|
+    in_operator(field_type, key_type, value_type, pair_index % NUM_KEYS, pair_index / NUM_KEYS)
+  end.join(" or ")
   yql = "select * from sources * where true | " +
         "all(group(\"q\") filter(#{filter}) each(output(count())) as(foo))"
   "/search/?yql=#{URI.encode_www_form_component(yql)}&hits=0&ranking=unranked&timeout=10s"
+end
+
+# Writes num_queries queries, each with num_operators distinct random key-value pairs.
+def write_queries(field_type, key_type, value_type, num_operators, num_queries)
+  rnd = Random.new(4711)
+  num_queries.times do
+    pair_indexes = (0...NUM_KEYS * NUM_VALUES).to_a.sample(num_operators, random: rnd)
+    puts query_url(field_type, key_type, value_type, pair_indexes)
+  end
 end
 
 if __FILE__ == $0
@@ -115,8 +126,8 @@ if __FILE__ == $0
   when "docs"
     write_docs(Integer(ARGV[1]), ARGV[2..].map { |types| types.split(":") })
   when "query"
-    puts query_url(ARGV[1], ARGV[2], ARGV[3], Integer(ARGV[4]))
+    write_queries(ARGV[1], ARGV[2], ARGV[3], Integer(ARGV[4]), Integer(ARGV[5]))
   else
-    raise "Usage: gen_data.rb docs <num_docs> <key_type>:<value_type> ... | gen_data.rb query <field_type> <key_type> <value_type> <num_operators>"
+    raise "Usage: gen_data.rb docs <num_docs> <key_type>:<value_type> ... | gen_data.rb query <field_type> <key_type> <value_type> <num_operators> <num_queries>"
   end
 end
