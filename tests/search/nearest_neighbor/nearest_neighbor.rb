@@ -1,7 +1,10 @@
 # Copyright Vespa.ai. All rights reserved.
 require 'indexed_streaming_search_test'
+require 'schema_template_utils'
 
 class NearestNeighborTest < IndexedStreamingSearchTest
+
+  include SchemaTemplateUtils
 
   def setup
     set_owner("hmusum")
@@ -9,18 +12,46 @@ class NearestNeighborTest < IndexedStreamingSearchTest
 
   def test_nearest_neighbor_operator
     set_description("Test the nearest neighbor search operator (brute force and over hnsw index) with dense tensors")
-    run_test_nearest_neighbor_operator(false)
+    run_test_nearest_neighbor_operator(mixed: false)
   end
 
   def test_nearest_neighbor_operator_mixed
     set_description("Test the nearest neighbor search operator (brute force and over hnsw index) with mixed tensors")
-    run_test_nearest_neighbor_operator(true)
+    run_test_nearest_neighbor_operator(mixed: true)
   end
 
-  def run_test_nearest_neighbor_operator(mixed)
+  def test_nearest_neighbor_operator_quantized
+    set_owner('vekterli')
+    set_description("Test the nearest neighbor search operator (brute force and over hnsw index) with quantized dense tensors")
+    run_test_nearest_neighbor_operator(mixed: false, quantized: true)
+  end
+
+  def test_nearest_neighbor_operator_mixed_quantized
+    set_owner('vekterli')
+    set_description("Test the nearest neighbor search operator (brute force and over hnsw index) with mixed quantized tensors")
+    run_test_nearest_neighbor_operator(mixed: true, quantized: true)
+  end
+
+  def quantization_attribute_content
+    <<-END
+        attribute {
+          quantization {
+            bits: 4
+          }
+        }
+    END
+  end
+
+  def run_test_nearest_neighbor_operator(mixed:, quantized: false)
     @mixed = mixed
+    @quantized = quantized
+    sd_subs = {
+      'QUANTIZATION' => quantized ? quantization_attribute_content : ''
+    }
+    sd_subs['FAST_RANK'] = '' if mixed # not used in this test case, but present in mixed/test.sd
     @multipoint_mapping = nil
     sd_file = mixed ? selfdir + "mixed/test.sd" : selfdir + "test.sd"
+    sd_file = templated_schema(sd_file, sd_subs)
     deploy_app(SearchApp.new.sd(sd_file).threads_per_search(1))
     start
     feed_docs
@@ -39,31 +70,32 @@ class NearestNeighborTest < IndexedStreamingSearchTest
   end
 
   def test_nearest_neighbor_operator_mixed_multipoint
-    sd_file = selfdir + "mixed/test.sd"
-    run_test_nearest_neighbor_operator_mixed_multipoint(sd_file)
-  end
-
-  def modify_mixed_sd_file_for_fast_rank
-    lines = File.readlines(selfdir + "mixed/test.sd")
-    lines.each do |line|
-      line.sub!("# attribute:", "attribute:")
-    end
-    sd_dir = selfdir + "mixed_fast_rank"
-    sd_file = sd_dir + "/test.sd"
-    FileUtils.rm_rf(sd_dir)
-    FileUtils.mkdir_p(sd_dir)
-    File.write(sd_file, lines.join)
-    return sd_file
+    run_test_nearest_neighbor_operator_mixed_multipoint(fast_rank: false)
   end
 
   def test_nearest_neighbor_operator_mixed_fast_rank_multipoint
-    sd_file = modify_mixed_sd_file_for_fast_rank
-    run_test_nearest_neighbor_operator_mixed_multipoint(sd_file)
+    run_test_nearest_neighbor_operator_mixed_multipoint(fast_rank: true)
   end
 
-  def run_test_nearest_neighbor_operator_mixed_multipoint(sd_file)
+  def test_nearest_neighbor_operator_mixed_multipoint_quantized
+    set_owner('vekterli')
+    run_test_nearest_neighbor_operator_mixed_multipoint(fast_rank: false, quantized: true)
+  end
+
+  def test_nearest_neighbor_operator_mixed_fast_rank_multipoint_quantized
+    set_owner('vekterli')
+    run_test_nearest_neighbor_operator_mixed_multipoint(fast_rank: true, quantized: true)
+  end
+
+  def run_test_nearest_neighbor_operator_mixed_multipoint(fast_rank:, quantized: false)
+    sd_subs = {
+      'QUANTIZATION' => quantized ? quantization_attribute_content : '',
+      'FAST_RANK' => fast_rank ? 'attribute: fast-rank' : ''
+    }
     @mixed = true
+    @quantized = quantized
     @multipoint_mapping = [[0],[1],[2],[3],[4,6],[5],[7],[8],[9],[10]]
+    sd_file = templated_schema(selfdir + "mixed/test.sd", sd_subs)
     deploy_app(SearchApp.new.sd(sd_file).threads_per_search(1))
     start
     feed_docs
@@ -108,23 +140,37 @@ class NearestNeighborTest < IndexedStreamingSearchTest
   end
 
   def self.final_test_methods
-    [ "test_nns_via_parent" ]
+    [ "test_nns_via_parent", "test_nns_via_parent_quantized" ]
   end
 
-  def test_nns_via_parent
+  def do_test_nns_via_parent(quantized: false)
     set_description('Test the nearest neighbor search operator with imported attribute')
     # Parent-child is NOT supported in streaming search
     @params = { :search_type => "INDEXED" }
     @mixed = false
+    @quantized = quantized
     @multipoint_mapping = nil
+    sd_subs = {
+      'QUANTIZATION' => quantized ? quantization_attribute_content : ''
+    }
+    campaign_sd_file = templated_schema(selfdir + 'campaign.sd', sd_subs)
     deploy_app(SearchApp.new
-                 .sd(selfdir + 'campaign.sd', { :global => true })
+                 .sd(campaign_sd_file, { :global => true })
                  .sd(selfdir + 'ad.sd')
                  .threads_per_search(1))
     start
     feed_campaign_docs
     feed_ad_docs
     run_brute_force_tests({:query_tensor => 'qpos_double', :doc_type => 'ad'})
+  end
+
+  def test_nns_via_parent
+    do_test_nns_via_parent(quantized: false)
+  end
+
+  def test_nns_via_parent_quantized
+    set_owner('vekterli')
+    do_test_nns_via_parent(quantized: true)
   end
 
   def run_all_tests
@@ -356,41 +402,66 @@ class NearestNeighborTest < IndexedStreamingSearchTest
       exp_raw_score = has_raw_score ? exp_closeness : 0
       # This matches the expression used in rank-profile 'combined'
       exp_score = 10 * exp_closeness + exp_earliness
-      exp_features = { "distance(#{doc_tensor})" => exp_distance,
-                       "distance(label,nns)" => exp_distance,
-                       "closeness(#{doc_tensor})" => exp_closeness,
-                       "closeness(label,nns)" => exp_closeness,
-                       "rawScore(#{doc_tensor})" => exp_raw_score,
-                       "itemRawScore(nns)" => exp_raw_score }
+      exp_distance_features = {
+        "distance(#{doc_tensor})" => exp_distance,
+        "distance(label,nns)" => exp_distance
+      }
+      exp_closeness_features = {
+        "closeness(#{doc_tensor})" => exp_closeness,
+        "closeness(label,nns)" => exp_closeness,
+        "rawScore(#{doc_tensor})" => exp_raw_score,
+        "itemRawScore(nns)" => exp_raw_score
+      }
     else
       exp_distance = exp_result[1]
       exp_score = 15 - exp_distance
       exp_closeness = 1.0 / (1.0 + exp_distance)
-      exp_features = { "distance(#{doc_tensor})" => exp_distance,
-                       "distance(label,nns)" => exp_distance,
-                       "closeness(#{doc_tensor})" => exp_closeness,
-                       "closeness(label,nns)" => exp_closeness,
-                       "rawScore(#{doc_tensor})" => exp_closeness,
-                       "itemRawScore(nns)" => exp_closeness }
+      exp_distance_features = {
+        "distance(#{doc_tensor})" => exp_distance,
+        "distance(label,nns)" => exp_distance
+      }
+      exp_closeness_features = {
+        "closeness(#{doc_tensor})" => exp_closeness,
+        "closeness(label,nns)" => exp_closeness,
+        "rawScore(#{doc_tensor})" => exp_closeness,
+        "itemRawScore(nns)" => exp_closeness
+      }
       unless @multipoint_mapping
-        exp_features["euclidean_distance_#{query_tensor}"] = exp_distance
+        exp_distance_features["euclidean_distance_#{query_tensor}"] = exp_distance
       else
         closest_feature_label = exp_result[2]
         closest_feature = {"type"=>"tensor(a{},b{})",
                            "cells"=>[{"address"=>{"a"=>closest_feature_label.to_s,
                                                   "b"=>(closest_feature_label +  10).to_s},
                                       "value"=>1.0}]}
-        exp_features["closest(pos)"] = closest_feature
-        exp_features["closest(pos,nns)"] = closest_feature
-        exp_features["label_value"] = closest_feature_label.to_f + 100
+        exp_closeness_features["closest(pos)"] = closest_feature
+        exp_closeness_features["closest(pos,nns)"] = closest_feature
+        exp_closeness_features["label_value"] = closest_feature_label.to_f + 100
       end
     end
     doc_type = qp[:doc_type] || 'test'
     act_docid = result.hit[i].field['documentid']
     puts "assert_single_doc(): #{act_docid}"
     assert_equal(get_docid(exp_docid, doc_type), act_docid)
-    assert_relevancy(result, exp_score, i)
-    assert_features(exp_features, result.hit[i].field['summaryfeatures'])
+    # Streaming search uses full precision even when the field is tagged as quantized for indexed
+    if @quantized and not is_streaming
+      # Empirically derived from the max errors observed across all tests in this file.
+      # Rounded up at the last decimal to cover for FP precision errors. Interestingly,
+      # there is a notable jump in the error bound for zero-distance queries specifically.
+      # Presumably this is due to taking the square root of result distances that are < 1.
+      max_absolute_distance_error  = exp_distance > 0 ? 0.3659 : 0.5977
+      max_absolute_score_error     = exp_distance > 0 ? 0.3753 : 0.5977
+      max_absolute_closeness_error = exp_distance > 0 ? 0.0774 : 0.3741
+    else
+      # Not quantized, shiny happy float precision everywhere
+      max_absolute_distance_error  = 1e-6
+      max_absolute_score_error     = 1e-6
+      max_absolute_closeness_error = 1e-6
+    end
+    hit_features = result.hit[i].field['summaryfeatures']
+    assert_relevancy(result, exp_score, i, max_absolute_score_error)
+    assert_features(exp_distance_features, hit_features, max_absolute_distance_error)
+    assert_features(exp_closeness_features, hit_features, max_absolute_closeness_error)
   end
 
   def get_query(qprops)
