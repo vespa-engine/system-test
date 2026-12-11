@@ -139,20 +139,28 @@ def print_query_ratio_summary(vespa_file, es_file, query_filter, format):
     print_summary(v, e, r, format)
 
 
-def load_all_feed_results(vespa_file, es_file):
+FORCE_MERGED = ['Elasticsearch (force-merged)', 'OpenSearch (force-merged)']
+
+
+def load_all_feed_results(vespa_file, es_file, os_files=()):
     v = load_feed_results(vespa_file, "Vespa")
     e = load_feed_results(es_file, "Elasticsearch")
-    return pd.concat([v, e])
+    dfs = [v, e]
+    if os_files:
+        dfs.append(load_feed_results(os_files[0], "OpenSearch"))
+    return pd.concat(dfs)
 
 
-def load_all_query_results(vespa_file, es_files):
+def load_all_query_results(vespa_file, es_files, os_files=()):
     df = load_query_results(vespa_file, "Vespa", "")
-    for es_file in es_files:
-        e = load_query_results(es_file, 'es', "")
-        segments = extract_index_segments(es_file)
-        es_name = 'Elasticsearch (force-merged)' if (segments == 1) else 'Elasticsearch'
-        e.replace('es', es_name, inplace=True)
-        df = pd.concat([df, e])
+    # OpenSearch runs the Elasticsearch test with an OpenSearch base class, so its results are loaded the same way.
+    for files, name in [(es_files, 'Elasticsearch'), (os_files, 'OpenSearch')]:
+        for file in files:
+            e = load_query_results(file, 'es', "")
+            segments = extract_index_segments(file)
+            system_name = f'{name} (force-merged)' if (segments == 1) else name
+            e.replace('es', system_name, inplace=True)
+            df = pd.concat([df, e])
     df.replace('weak_and_filter', 'lexical', inplace=True)
     df.replace('semantic_filter', 'vector', inplace=True)
     df.replace('hybrid_filter', 'hybrid', inplace=True)
@@ -168,6 +176,10 @@ def get_system_color(system):
         return '#61d790' # green
     elif system == 'Elasticsearch (force-merged)':
         return '#d7689d'  # pink
+    elif system == 'OpenSearch':
+        return '#003b5c'  # dark blue
+    elif system == 'OpenSearch (force-merged)':
+        return '#f2a900'  # yellow
     return '#5da4dc' # blue
 
 
@@ -222,8 +234,8 @@ def add_scatter_plot_to_figure(fig, row, col, df, x_col, y_col):
         )
 
 
-def generate_feed_summary_figure(vespa_file, es_file, output):
-    df = load_all_feed_results(vespa_file, es_file)
+def generate_feed_summary_figure(vespa_file, es_file, output, os_files=()):
+    df = load_all_feed_results(vespa_file, es_file, os_files)
     file_name = f'{output}/feed_perf.png'
     print(f'\nGenerate feed summary figure: {file_name}')
     calculate_ratio_column(df, 'Vespa', 'Elasticsearch', 'label', 'throughput', 'throughput_ratio')
@@ -274,13 +286,15 @@ def generate_query_summary_figure(title, file_name, df, text_label_font_size=7):
     add_bar_chart_with_text_label_to_figure(fig, 2, 2, df, 'type', 'qps_per_cpu', 'qps_per_cpu_ratio', text_font_size=text_label_font_size)
     fig.update_yaxes(nticks=8)
     fig.update_annotations(font_size=12) # Reduce the font size of subplot titles
+    many = len(df['system'].unique()) > 3 # e.g. when OpenSearch is included: the legend needs more room
     fig.update_layout(
         title=title,
-        margin=dict(t=115), # Increase margin space to first subplot row
+        margin=dict(t=150 if many else 115), # Increase margin space to first subplot row
         legend=dict( # Locate legends above the subplots
             x=0,
-            y=1.16,
-            orientation='h'
+            y=1.28 if many else 1.16,
+            orientation='h',
+            font=dict(size=11) if many else None
         )
     )
     fig.write_image(file_name, format='png', scale=1.8)
@@ -316,7 +330,7 @@ def generate_query_qps_figure(title, file_name, df):
 def generate_overall_qps_figure(output, df):
     file_name = f'{output}/overall_qps.png'
     print(f'\nGenerate overall qps figure: {file_name}:')
-    filtered_df = df.query("phase == 'after_flush' and type == 'hybrid' and filter == True and system != 'Elasticsearch (force-merged)'")
+    filtered_df = df.query("phase == 'after_flush' and type == 'hybrid' and filter == True and system not in @FORCE_MERGED")
     print(filtered_df)
     fig = make_subplots(rows=2, cols=1, vertical_spacing=0.08)
     add_scatter_plot_to_figure(fig, 1, 1, filtered_df, 'qps', 'l_avg')
@@ -340,8 +354,8 @@ def generate_overall_qps_figure(output, df):
     fig.write_image(file_name, format='png', scale=1.8)
 
 
-def generate_query_figures(vespa_file, es_files, output):
-    df = load_all_query_results(vespa_file, es_files)
+def generate_query_figures(vespa_file, es_files, output, os_files=()):
+    df = load_all_query_results(vespa_file, es_files, os_files)
     for clients in [1, 16, 64]:
         clients_text = f'({clients} client' + (')' if clients == 1 else 's)')
         file_prefix = f'{output}/query_perf'
@@ -392,13 +406,13 @@ def calculate_ratio_column(df, system_a, system_b, merge_on_col, ratio_of_col, r
     df.loc[df['system'] == system_a, ratio_col_name] = df[df['system'] == system_a][merge_on_col].map(ratio_map)
 
 
-def generate_overall_summary_figure(vespa_file, es_files, output):
+def generate_overall_summary_figure(vespa_file, es_files, output, os_files=()):
     file_name = f'{output}/overall_perf.png'
     print(f'\nGenerate overall summary figure: {file_name}')
-    feed_df = load_all_feed_results(vespa_file, es_files[0])
-    query_df = load_all_query_results(vespa_file, es_files)
+    feed_df = load_all_feed_results(vespa_file, es_files[0], os_files)
+    query_df = load_all_query_results(vespa_file, es_files, os_files)
     filtered_feed_df = feed_df.query("label != 'refeed_with_queries'").copy()
-    filtered_query_df = query_df.query("phase == 'after_flush' and filter == True and clients == 16 and system != 'Elasticsearch (force-merged)'").copy()
+    filtered_query_df = query_df.query("phase == 'after_flush' and filter == True and clients == 16 and system not in @FORCE_MERGED").copy()
     calculate_ratio_column(filtered_feed_df, 'Vespa', 'Elasticsearch','label', 'throughput_per_cpu')
     calculate_ratio_column(filtered_query_df, 'Vespa', 'Elasticsearch','type', 'qps_per_cpu')
     print(filtered_feed_df)
@@ -448,11 +462,18 @@ def main():
     # To generate all figures:
     # python3 create_report.py --machine_cpus 128 --test_cpus 62 --output report_output perf_results/8.427.7/vespa.json perf_results/8.427.7/elasticsearch.json perf_results/8.427.7/elasticsearch-force-merged.json figure
     #
+    # To include OpenSearch in the figures (ratio labels stay relative to Elasticsearch):
+    # python3 create_report.py ... figure --opensearch_files perf_results/8.427.7/opensearch.json perf_results/8.427.7/opensearch-force-merged.json
+    #
+    # The text reports (feed, query, query_filter, query_refeed) compare Vespa with the first ES file. To compare Vespa with
+    # OpenSearch, pass the OpenSearch result file in its place.
+    #
     parser.add_argument('vespa_file', type=str, help='Path to Vespa result file')
     parser.add_argument('es_files', nargs='+', help='Path to ES result file(s)')
     parser.add_argument('report_type',
                         choices=['figure', 'feed', 'query', 'query_filter', 'query_refeed'],
                         help='Type of report to create')
+    parser.add_argument('--opensearch_files', nargs='*', default=[], help='Path to OpenSearch result file(s), included in the figures; the first is used for the write results, as for ES')
     parser.add_argument('--format', default='df', choices=['csv', 'df'], help='Output format printed to stdout')
     parser.add_argument('--machine_cpus', default=128, help='The total number of CPUs on the machine running the performance test. Used when scaling cpuutil metrics into CPU core.')
     parser.add_argument('--test_cpus', default=62, help='The number of CPUs allocated for the performance test')
@@ -468,9 +489,9 @@ def main():
     if report == 'figure':
         # Create output folder if it doesn't exist
         Path(args.output).mkdir(parents=True, exist_ok=True)
-        generate_feed_summary_figure(args.vespa_file, args.es_files[0], args.output)
-        generate_query_figures(args.vespa_file, args.es_files, args.output)
-        generate_overall_summary_figure(args.vespa_file, args.es_files, args.output)
+        generate_feed_summary_figure(args.vespa_file, args.es_files[0], args.output, args.opensearch_files)
+        generate_query_figures(args.vespa_file, args.es_files, args.output, args.opensearch_files)
+        generate_overall_summary_figure(args.vespa_file, args.es_files, args.output, args.opensearch_files)
     elif report == 'feed':
         print_feed_ratio_summary(args.vespa_file, args.es_files[0], args.format)
     elif report == 'query':

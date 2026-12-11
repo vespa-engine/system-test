@@ -132,7 +132,8 @@ class EcommerceHybridSearchESTestBase < EcommerceHybridSearchTestBase
     elapsed_sec = Time.now - start_time
     puts "Elapsed time feeding (sec): #{elapsed_sec}"
     profiler_report(label) if with_profiler
-    count_res = @node.execute("curl -X GET '#{@es_endpoint}/_count?pretty'")
+    # Count the product index only: OpenSearch keeps its own query-insights index once queries have run.
+    count_res = @node.execute("curl -X GET '#{@es_endpoint}/product/_count?pretty'")
     count = JSON.parse(count_res)["count"].to_i
     assert_equal(num_docs, count, "Expected #{num_docs} documents in the index, but was #{count}")
     segments = num_search_segments

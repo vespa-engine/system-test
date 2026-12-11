@@ -104,6 +104,29 @@ For each of the query modes `weak_and`, `semantic` and `hybrid`, the following f
 - `es_queries_{mode}-{num_queries}.json.zst`: Elasticsearch query file.
 - `es_queries_{mode}-filter-{num_queries}.json.zst`: Elasticsearch query file using the category field as filter.
 
+### OpenSearch files
+
+The OpenSearch test (`ecommerce_hybrid_search_os.rb`) uses the Elasticsearch feed and update files as they are.
+Its index settings and query files are derived from the Elasticsearch ones with `os_port.py`, which needs only the Python
+standard library:
+
+```bash
+# Index settings (faiss is OpenSearch's default k-NN engine; lucene is also supported)
+python3 os_port.py settings ../app_es/index-settings.json faiss ../app_os/index-settings.json
+
+# Query files, one per Elasticsearch query file
+for f in weak_and semantic hybrid weak_and-filter semantic-filter hybrid-filter; do
+  python3 os_port.py queries es_queries-$f-10k.json os_queries-$f-10k.json
+done
+
+# Self-test of the translation
+python3 os_port.py check
+```
+
+Each request is translated one to one: the same lexical query, the same vector with k and `ef_search` set to the
+Elasticsearch k and `num_candidates`, the category filter as an efficient k-NN filter, and hybrid as a `bool` `should` of
+the lexical and the k-NN query (scores summed, as Elasticsearch scores `query` + `knn`).
+
 ### Vespa feed format
 
 Will be jsonl-formatted and compressed using `zstd` with compression level 1. 

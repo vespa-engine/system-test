@@ -4,12 +4,14 @@
 #   vespa - ecommerce_hybrid_search.rb
 #   elasticsearch - ecommerce_hybrid_search_es.rb
 #   elasticsearch-force-merged - ecommerce_hybrid_search_es_merge_1.rb
+#   opensearch - ecommerce_hybrid_search_os.rb
+#   opensearch-force-merged - ecommerce_hybrid_search_os_merge_1.rb
 #
 # The performance results of a run are placed in a JSON file in perf_results/$VERSION.
-# Use the create_report.py script to generate a report based on the results of the above three runs.
+# Use the create_report.py script to generate a report based on the results of the above runs.
 #
 print_usage() {
-    echo "Usage $0 {vespa|elasticsearch|elasticsearch-force-merged}"
+    echo "Usage $0 {vespa|elasticsearch|elasticsearch-force-merged|opensearch|opensearch-force-merged}"
 }
 
 VERSION=8.427.7
@@ -50,6 +52,14 @@ case "$1" in
   elasticsearch-force-merged)
     run_perf_test "$1" "ecommerce_hybrid_search_es_merge_1.rb"
     copy_perf_results "$1" "EcommerceHybridSearchESForceMerge1Test"
+    ;;
+  opensearch)
+    run_perf_test "$1" "ecommerce_hybrid_search_os.rb"
+    copy_perf_results "$1" "EcommerceHybridSearchOSTest"
+    ;;
+  opensearch-force-merged)
+    run_perf_test "$1" "ecommerce_hybrid_search_os_merge_1.rb"
+    copy_perf_results "$1" "EcommerceHybridSearchOSForceMerge1Test"
     ;;
   *)
     echo "Invalid option: $1"
