@@ -1,0 +1,57 @@
+# Copyright Vespa.ai. All rights reserved.
+schema test {
+  document test {
+    field id type int {
+      indexing: attribute | summary
+    }
+    field embedding type tensor<float>(x[1024]) {
+      indexing: attribute | index | summary
+      attribute {
+        distance-metric: angular
+        quantization {
+          bits: %{QUANTIZATION_BITS}
+        }
+      }
+      index {
+        hnsw {
+          max-links-per-node: 16
+          neighbors-to-explore-at-insert: 500
+        }
+      }
+    }
+  }
+  field embedding_f32 type tensor<float>(x[1024]) {
+    indexing: input embedding | attribute
+    attribute {
+      distance-metric: angular
+    }
+  }
+  field embedding_bin type tensor<int8>(x[128]) {
+    indexing: input embedding | binarize | pack_bits | attribute | index
+    attribute {
+      distance-metric: hamming
+    }
+    index {
+      hnsw {
+        max-links-per-node: 16
+        neighbors-to-explore-at-insert: 500
+      }
+    }
+  }
+  rank-profile default {
+    inputs {
+      query(q_vec) tensor<float>(x[1024])
+    }
+    first-phase {
+      expression: closeness(label, nns)
+    }
+  }
+  rank-profile quantized_query inherits default {
+    rank-properties {
+      vespa.matching.nns.quantize_query: true
+    }
+  }
+  document-summary minimal {
+    summary id {}
+  }
+}
