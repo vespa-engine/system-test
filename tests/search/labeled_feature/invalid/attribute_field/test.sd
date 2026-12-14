@@ -1,0 +1,17 @@
+# Copyright Vespa.ai. All rights reserved.
+schema test {
+  document test {
+    field content type string {
+      indexing: index | summary
+      index: enable-bm25
+    }
+    field tags type array<string> {
+      indexing: attribute | summary
+    }
+  }
+  rank-profile default {
+    first-phase {
+      expression: reduce(labeled(bm25, label: l, field: tags), sum)
+    }
+  }
+}

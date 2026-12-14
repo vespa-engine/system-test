@@ -1,0 +1,211 @@
+# Copyright Vespa.ai. All rights reserved.
+schema test {
+  struct person {
+    field name type string {}
+    field year type int {}
+  }
+  document test {
+    field content type string {
+      indexing: index | summary
+      index: enable-bm25
+    }
+    field contenta type array<string> {
+      indexing: index | summary
+      index: enable-bm25
+    }
+    field tags type array<string> {
+      indexing: attribute | summary
+    }
+    # Searched with sameElement, for elementwise(matches(persons))
+    field persons type array<person> {
+      indexing: summary
+      struct-field name {
+        indexing: attribute
+      }
+      struct-field year {
+        indexing: attribute
+      }
+    }
+    # Searched with mapMatch, map access and sameElement, for elementwise(matches(attributes))
+    field attributes type map<string, string> {
+      indexing: summary
+      struct-field key {
+        indexing: attribute
+      }
+      struct-field value {
+        indexing: attribute
+      }
+    }
+    field categories type tensor<float>(category{}) {
+      indexing: attribute | summary
+    }
+    field interests type weightedset<string> {
+      indexing: attribute | summary
+      attribute: fast-search
+    }
+    field location type position {
+      indexing: attribute | summary
+    }
+    # An ordinary field named like the internal zcurve attribute of a position field
+    field manual_zcurve type long {
+      indexing: attribute | summary
+      attribute: fast-search
+    }
+    field coordinates type tensor<float>(xyz[3]) {
+      indexing: attribute | summary
+      attribute {
+        distance-metric: euclidean
+      }
+    }
+  }
+
+  # The average lengths must match AVG_FIELD_LENGTH and AVG_ELEMENT_LENGTH in labeled_feature.rb.
+  # They are set explicitly, as the defaults differ between indexed and streaming search.
+  rank-profile default {
+    inputs {
+      query(q) tensor<float>(xyz[3])
+      query(qc) tensor<float>(category{})
+    }
+    rank-properties {
+      bm25(content).averageFieldLength: 4.0
+      bm25(content).averageElementLength: 4.0
+      bm25(contenta).averageFieldLength: 8.0
+      bm25(contenta).averageElementLength: 4.0
+    }
+    first-phase {
+      expression: reduce(labeled(bm25, label: l), sum)
+    }
+    # Must match the features in LabeledFeatureTest#default_features
+    match-features {
+      labeled(item, label: l)
+      labeled(item, label: l, celltype: double)
+      labeled(item, label: l, fields: f)
+      labeled(item, label: l, field: content)
+      labeled(item, label: l, field: contenta, elements: e)
+      labeled(item, label: l, field: location, fields: f)
+      labeled(item, label: l, field: manual, fields: f)
+      labeled(item, label.1: clause)
+      labeled(item, field: "-", label: l)
+      labeled(bm25, label: l)
+      labeled(bm25, label: l, fields: f)
+      labeled(bm25, label: l, field: contenta, celltype: double)
+      labeled(bm25, label: l, field: contenta, elements: e)
+      labeled(bm25, label: l, fields: f, elements: e)
+      labeled(bm25, label.1: clause, label.2: variant)
+      labeled(bm25, fields: f, label.1: clause, label.2: variant)
+      # Must match LabeledFeatureTest::RAW_SCORE_LABELS
+      itemRawScore(nn)
+      itemRawScore(near)
+      itemRawScore(stw)
+      itemRawScore(cats)
+      itemRawScore(dp)
+      itemRawScore(w)
+      itemRawScore(sdp)
+      itemRawScore(geo)
+    }
+  }
+
+  # The older features labeled() can emulate: bm25_for_labels(F) is labeled(bm25, field: F, label: label),
+  # and elementwise(bm25(F), x, float) sums labeled(bm25, field: F, elements: x, label: l) over the labels
+  # when every term searching F carries a label. The elementwise feature has its own properties.
+  # Likewise matches_for_labels(F) has the cells of labeled(item, field: F, label: label) (but always the
+  # value 1), and elementwise(matches(F), x, float) those of labeled(item, field: F, elements: x, label: l)
+  # reduced over the labels, when every sameElement searching F carries a label.
+  rank-profile legacy {
+    inputs {
+      query(q) tensor<float>(xyz[3])
+      query(qc) tensor<float>(category{})
+    }
+    rank-properties {
+      bm25(content).averageFieldLength: 4.0
+      bm25(content).averageElementLength: 4.0
+      bm25(contenta).averageFieldLength: 8.0
+      bm25(contenta).averageElementLength: 4.0
+      elementwise(bm25(content),x,float).averageElementLength: 4.0
+      elementwise(bm25(contenta),x,float).averageElementLength: 4.0
+    }
+    function labeled_elementwise_content() {
+      expression: reduce(labeled(bm25, field: content, elements: x, label: l), sum, l)
+    }
+    function labeled_elementwise_contenta() {
+      expression: reduce(labeled(bm25, field: contenta, elements: x, label: l), sum, l)
+    }
+    function labeled_elementwise_matches_persons() {
+      expression: reduce(labeled(item, field: persons, elements: x, label: l), max, l)
+    }
+    function labeled_elementwise_matches_attributes() {
+      expression: reduce(labeled(item, field: attributes, elements: x, label: l), max, l)
+    }
+    first-phase {
+      expression: reduce(labeled(bm25, label: l), sum)
+    }
+    match-features {
+      bm25_for_labels(content)
+      bm25_for_labels(contenta)
+      labeled(bm25, field: content, label: label)
+      labeled(bm25, field: contenta, label: label)
+      elementwise(bm25(content),x,float)
+      elementwise(bm25(contenta),x,float)
+      labeled_elementwise_content
+      labeled_elementwise_contenta
+      matches_for_labels
+      matches_for_labels(content)
+      matches_for_labels(contenta)
+      matches_for_labels(tags)
+      matches_for_labels(persons)
+      matches_for_labels(attributes)
+      labeled(item, label: label)
+      labeled(item, field: content, label: label)
+      labeled(item, field: contenta, label: label)
+      labeled(item, field: tags, label: label)
+      labeled(item, field: persons, label: label)
+      labeled(item, field: attributes, label: label)
+      elementwise(matches(persons),x,float)
+      labeled_elementwise_matches_persons
+      elementwise(matches(attributes),x,float)
+      labeled_elementwise_matches_attributes
+    }
+  }
+
+  # Per-clause query weights applied to the bm25 scores of the labeled terms
+  rank-profile weighted {
+    inputs {
+      query(clause_weight) tensor<float>(clause{})
+    }
+    rank-properties {
+      bm25(content).averageFieldLength: 4.0
+      bm25(contenta).averageFieldLength: 8.0
+    }
+    function clause_scores() {
+      expression: reduce(labeled(bm25, label.1: clause, label.2: variant), sum, variant)
+    }
+    first-phase {
+      expression: sum(clause_scores * query(clause_weight))
+    }
+    match-features {
+      clause_scores
+    }
+  }
+
+  # The score of a labeled() query item wrapper, picked out by slicing on its label
+  rank-profile boost {
+    first-phase {
+      expression: labeled(item, label: l, celltype: double){l:boost}
+    }
+  }
+
+  # The bm25 variant uses the tuning parameters of bm25(<field>)
+  rank-profile tuned {
+    rank-properties {
+      bm25(content).averageFieldLength: 4.0
+      bm25(content).k1: 1.5
+      bm25(content).b: 0.3
+    }
+    first-phase {
+      expression: reduce(labeled(bm25, label: l, field: content), sum)
+    }
+    match-features {
+      labeled(bm25, label: l, field: content)
+    }
+  }
+}
