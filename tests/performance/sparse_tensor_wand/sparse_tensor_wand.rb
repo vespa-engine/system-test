@@ -8,9 +8,10 @@ class SparseTensorWandPerformanceTest < PerformanceTest
 
   NUM_DOCS = 500_000
   NUM_QUERIES = 10_000
-  TARGET_HITS = [100]  # [100, 1000]
-  SEARCH_THREADS = [1] # [1, 4]
+  TARGET_HITS = [100]
+  SEARCH_THREADS = [1, 4]
   VARIANTS = ["stw", "rank_stw", "stw_fast", "rank_stw_fast", "wand", "rank_wand", "dotproduct", "rank_dotproduct",
+              "stw_scan",
               "stdp", "rank_stdp", "stdp_fast", "rank_stdp_fast", "stdp_scan", "rank_stdp_scan"]
 
   def initialize(*args)
@@ -104,7 +105,7 @@ class SparseTensorWandPerformanceTest < PerformanceTest
   end
 
   def run_benchmark(variant, target_hits, threads)
-    legend = "#{variant}-targethits-#{target_hits}-threads-#{threads}"
+    legend = "#{variant}-threads-#{threads}"
     puts "Running fbench: #{legend}"
     system_fbench = Perf::System.new(@container)
     system_fbench.start
