@@ -26,6 +26,16 @@ schema test {
         indexing: attribute
       }
     }
+    # Searched with mapMatch, map access and sameElement, for elementwise(matches(attributes))
+    field attributes type map<string, string> {
+      indexing: summary
+      struct-field key {
+        indexing: attribute
+      }
+      struct-field value {
+        indexing: attribute
+      }
+    }
     field categories type tensor<float>(category{}) {
       indexing: attribute | summary
     }
@@ -124,6 +134,9 @@ schema test {
     function labeled_elementwise_matches_persons() {
       expression: reduce(labeled(item, field: persons, elements: x, label: l), max, l)
     }
+    function labeled_elementwise_matches_attributes() {
+      expression: reduce(labeled(item, field: attributes, elements: x, label: l), max, l)
+    }
     first-phase {
       expression: reduce(labeled(bm25, label: l), sum)
     }
@@ -141,13 +154,17 @@ schema test {
       matches_for_labels(contenta)
       matches_for_labels(tags)
       matches_for_labels(persons)
+      matches_for_labels(attributes)
       labeled(item, label: label)
       labeled(item, field: content, label: label)
       labeled(item, field: contenta, label: label)
       labeled(item, field: tags, label: label)
       labeled(item, field: persons, label: label)
+      labeled(item, field: attributes, label: label)
       elementwise(matches(persons),x,float)
       labeled_elementwise_matches_persons
+      elementwise(matches(attributes),x,float)
+      labeled_elementwise_matches_attributes
     }
   }
 

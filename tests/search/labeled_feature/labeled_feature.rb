@@ -14,15 +14,15 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
     { 'content' => ['a a a b c d e'], 'contenta' => ['a a a1 b c d e', 'a a2 a2 b2 c2 d2 e2'], 'tags' => ['red', 'blue'],
       'coordinates' => [1.0, 0.0, 0.0], 'categories' => { 'sports' => 2.0, 'news' => 1.0 },
       'interests' => { 'a' => 2, 'b' => 3 }, 'latitude' => 63.1, 'manual_zcurve' => ['5'],
-      'persons' => [['john', 1980], ['jane', 1990]] },
+      'persons' => [['john', 1980], ['jane', 1990]], 'attributes' => { 'color' => 'red', 'size' => 'large' } },
     { 'content' => ['a a b'],         'contenta' => ['a1 a1 b1', 'a a b'],                      'tags' => ['red'],
       'coordinates' => [0.0, 1.0, 0.0], 'categories' => { 'news' => 3.0 },
       'interests' => { 'b' => 1 }, 'latitude' => 63.2, 'manual_zcurve' => ['7'],
-      'persons' => [['jane', 1985], ['john', 1980], ['john', 1990]] },
+      'persons' => [['jane', 1985], ['john', 1980], ['john', 1990]], 'attributes' => { 'color' => 'blue', 'shade' => 'red' } },
     { 'content' => ['a d'],           'contenta' => ['a d1', 'a2 d'],                           'tags' => ['green'],
       'coordinates' => [0.0, 0.0, 5.0], 'categories' => { 'music' => 1.0 },
       'interests' => { 'c' => 4 }, 'latitude' => 63.5, 'manual_zcurve' => ['5'],
-      'persons' => [['bob', 1980]] }
+      'persons' => [['bob', 1980]], 'attributes' => { 'color' => 'red', 'size' => 'small' } }
   ]
   # The query vector for nearestNeighbor: the euclidean distances to the documents are 1, 1 and sqrt(27)
   QUERY_VECTOR = [1.0, 1.0, 0.0]
@@ -49,6 +49,17 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
   SameElement = Struct.new(:name, :year, :label) do
     def field
       'persons'
+    end
+  end
+  # An item matching the entries of the map field attributes with both _key_ and _value_, sent to the backend as
+  # a sameElement over the map field. The _kind_ is how it is written in YQL:
+  #   :map_match     attributes contains mapMatch(key contains _key_, value contains _value_)
+  #   :map_access    attributes{_key_} contains _value_
+  #   :same_element  attributes contains sameElement(key contains _key_, value contains _value_)
+  # Only :same_element can carry a label: mapMatch and map access take no annotations.
+  MapEntry = Struct.new(:kind, :key, :value, :label) do
+    def field
+      'attributes'
     end
   end
   # A labeled() query item wrapper, giving _score_ to _label_ when _child_ matches
@@ -185,6 +196,7 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
                       'interests' => fields['interests'],
                       'manual_zcurve' => fields['manual_zcurve'][0].to_i,
                       'persons' => fields['persons'].map { |name, year| { 'name' => name, 'year' => year } },
+                      'attributes' => fields['attributes'],
                       'location' => { 'lat' => fields['latitude'], 'lng' => LONGITUDE } } }
     end
     file = dirs.tmpdir + 'docs.json'
@@ -226,6 +238,14 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
     assert_default_profile(labeled_same_elements)
     # An unlabeled sameElement only counts in elementwise(matches(persons))
     assert_default_profile([SameElement.new('john', 1980, 'se'), SameElement.new('jane', 1990, nil)])
+
+    # mapMatch and map access are sent to the backend as a sameElement over the map field, and carry no label:
+    # like an unlabeled sameElement, they only count in elementwise(matches(attributes)). Document 1 has key
+    # color and value red, but in different entries, so mapMatch(color, red) does not match it. A labeled
+    # sameElement over the map field has the matching entries.
+    assert_default_profile([MapEntry.new(:map_match, 'color', 'red', nil)])
+    assert_default_profile([MapEntry.new(:map_match, 'color', 'red', nil), MapEntry.new(:map_access, 'size', 'large', nil),
+                            MapEntry.new(:same_element, 'shade', 'red', 'me'), Term.new('content', 'd', 'x')])
 
     # A labeled term searching an attribute: the item variant has it, the bm25 variant does not
     attribute = [Term.new('tags', 'red', 't'),
@@ -316,7 +336,7 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
       # matches_for_labels(F) has a cell (with value 1) for each label of the matching items searching F, and
       # matches_for_labels for those searching any field (also labeled() wrappers, which search no field):
       # the same cells as labeled(item, ...), whose values may be other than 1, so only the cells are compared
-      [nil, 'content', 'contenta', 'tags', 'persons'].each do |field|
+      [nil, 'content', 'contenta', 'tags', 'persons', 'attributes'].each do |field|
         args = field.nil? ? { 'label' => 'label' } : { 'field' => field, 'label' => 'label' }
         labeled = Feature.new('item', args)
         exp_cells = expected_cells(labeled, items, doc)
@@ -326,17 +346,21 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
         assert_same_cells(mf, for_labels, labeled.name, doc, false)
       end
 
-      # elementwise(matches(persons)) has a cell (with value 1) for each element matched by a sameElement
-      # searching persons, as if they all had the same label
-      per_element = Feature.new('item', 'field' => 'persons', 'elements' => 'x', 'label' => 'l')
-      same_elements = items.select { |item| item.is_a?(SameElement) }
-      all_same_elements = same_elements.map { |item| SameElement.new(item.name, item.year, 'all') }
-      exp_elementwise = sum_over_labels(expected_cells(per_element, all_same_elements, doc)).transform_values { 1.0 }
-      assert_tensor_feature(exp_elementwise, mf, 'elementwise(matches(persons),x,float)', 'tensor<float>(x{})', ['x'], doc)
-      emulated = max_over_labels(expected_cells(per_element, items, doc))
-      assert_tensor_feature(emulated, mf, 'labeled_elementwise_matches_persons', 'tensor<float>(x{})', ['x'], doc)
-      if same_elements.all? { |item| !item.label.nil? }
-        assert_same_cells(mf, 'elementwise(matches(persons),x,float)', 'labeled_elementwise_matches_persons', doc, false)
+      # elementwise(matches(F)) has a cell (with value 1) for each element matched by a sameElement searching F
+      # (also a mapMatch or map access, which are sent as one), as if they all had the same label
+      ['persons', 'attributes'].each do |field|
+        per_element = Feature.new('item', 'field' => field, 'elements' => 'x', 'label' => 'l')
+        same_elements = items.select { |item| element_occurrences(item, doc) && item.field == field }
+        all_same_elements = same_elements.map { |item| item.dup.tap { |copy| copy.label = 'all' } }
+        exp_elementwise = sum_over_labels(expected_cells(per_element, all_same_elements, doc)).transform_values { 1.0 }
+        elementwise = "elementwise(matches(#{field}),x,float)"
+        assert_tensor_feature(exp_elementwise, mf, elementwise, 'tensor<float>(x{})', ['x'], doc)
+        emulated = max_over_labels(expected_cells(per_element, items, doc))
+        labeled_elementwise = "labeled_elementwise_matches_#{field}"
+        assert_tensor_feature(emulated, mf, labeled_elementwise, 'tensor<float>(x{})', ['x'], doc)
+        if same_elements.all? { |item| !item.label.nil? }
+          assert_same_cells(mf, elementwise, labeled_elementwise, doc, false)
+        end
       end
     end
   end
@@ -430,7 +454,17 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
     assert_hitcount(result, exp_docs.size)
     hits = result.hit.map { |hit| [hit.field['documentid'].split(':')[4].to_i, hit] }.to_h
     assert_equal(exp_docs, hits.keys.sort)
+    hits.each { |doc, hit| record_map_order(doc, hit.field['attributes']) }
     hits
+  end
+
+  # The entries of a map field are kept in a hash map when fed, so their order in the backend, which gives the
+  # element ids, is not that of DOCS. It is the order in the summary, which is recorded here for the model.
+  def record_map_order(doc, summary)
+    keys = summary.is_a?(Hash) ? summary.keys : summary.map { |entry| entry['key'] }
+    assert_equal(DOCS[doc]['attributes'].keys.sort, keys.sort, "Keys of attributes in document #{doc}")
+    @map_order ||= {}
+    @map_order[doc] = keys
   end
 
   # Annotated operator calls are put in parentheses, as YQL needs them after 'or'
@@ -454,6 +488,17 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
     end
     if item.is_a?(SameElement)
       same_element = "sameElement(name contains \"#{item.name}\", year = #{item.year})"
+      same_element = "({label: \"#{item.label}\"}#{same_element})" unless item.label.nil?
+      return "#{item.field} contains #{same_element}"
+    end
+    if item.is_a?(MapEntry)
+      key = "key contains \"#{item.key}\""
+      value = "value contains \"#{item.value}\""
+      case item.kind
+      when :map_match then return "#{item.field} contains mapMatch(#{key}, #{value})"
+      when :map_access then return "#{item.field}{\"#{item.key}\"} contains \"#{item.value}\""
+      end
+      same_element = "sameElement(#{key}, #{value})"
       same_element = "({label: \"#{item.label}\"}#{same_element})" unless item.label.nil?
       return "#{item.field} contains #{same_element}"
     end
@@ -510,6 +555,20 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
     DOCS[doc]['persons'].map { |name, year| (name == same_element.name && year == same_element.year) ? 1 : 0 }
   end
 
+  # Per entry of attributes, in the order of the backend (see record_map_order): 1 if _entry_ matches it, otherwise 0
+  def map_entry_occurrences(entry, doc)
+    entries = DOCS[doc]['attributes']
+    keys = (@map_order || {}).fetch(doc, entries.keys)
+    keys.map { |key| (key == entry.key && entries[key] == entry.value) ? 1 : 0 }
+  end
+
+  # Per element: 1 if the sameElement-like _item_ matches it, otherwise 0; nil for other items
+  def element_occurrences(item, doc)
+    return same_element_occurrences(item, doc) if item.is_a?(SameElement)
+    return map_entry_occurrences(item, doc) if item.is_a?(MapEntry)
+    nil
+  end
+
   def occurrences(doc, field, word)
     DOCS[doc][field].map { |element| element.split.count(word) }
   end
@@ -523,7 +582,7 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
     return item.threshold.nil? || distance(doc) <= item.threshold if item.is_a?(NearestNeighbor)
     return dot_product(doc) > (item.threshold || 0.0) if item.is_a?(SparseTensorWand)
     return !operator_raw_score(item, doc).nil? if item.is_a?(RawScoreOperator)
-    return same_element_occurrences(item, doc).sum > 0 if item.is_a?(SameElement)
+    return element_occurrences(item, doc).sum > 0 if item.is_a?(SameElement) || item.is_a?(MapEntry)
     if INDEX_FIELDS.include?(item.field)
       occurrences(doc, item.field, item.word).sum > 0
     else
@@ -624,7 +683,7 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
       address[args['fields']] = item.field if args.include?('fields')
       occs = INDEX_FIELDS.include?(item.field) ? occurrences(doc, item.field, item.word) : nil
       # A sameElement has one position per matching element (and no bm25 score, as there is no index)
-      occs = same_element_occurrences(item, doc) if item.is_a?(SameElement)
+      occs = element_occurrences(item, doc) if item.is_a?(SameElement) || item.is_a?(MapEntry)
       if feature.variant == 'item' && raw_score?(item)
         # An item setting a raw score gives it (summed), in element "0"
         address[args['elements']] = '0' if args.include?('elements')
