@@ -105,7 +105,6 @@ schema test {
     }
   }
 
-  # Per-clause query weights applied to the bm25 scores of the labeled terms
   # The older features labeled() can emulate: bm25_for_labels(F) is labeled(bm25, field: F, label: label),
   # and elementwise(bm25(F), x, float) sums labeled(bm25, field: F, elements: x, label: l) over the labels
   # when every term searching F carries a label. The elementwise feature has its own properties.
@@ -168,6 +167,7 @@ schema test {
     }
   }
 
+  # Per-clause query weights applied to the bm25 scores of the labeled terms
   rank-profile weighted {
     inputs {
       query(clause_weight) tensor<float>(clause{})
