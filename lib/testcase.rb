@@ -133,7 +133,9 @@ class TestCase
       @@log_messages[:using_incubator_modules],
       @@log_messages[:unknown_cpu_vendor],
       @@log_messages[:onnxruntime_informational],
-      @@log_messages[:sve_vector_length]
+      @@log_messages[:sve_vector_length],
+      @@log_messages[:jvm_unsafe_deprecation],
+      @@log_messages[:jvm_restricted_method]
     ]
     @valgrind_ignorable_messages = [
       @@log_messages[:shutdownguard_forcing_exit],
@@ -790,7 +792,11 @@ class TestCase
     :using_incubator_modules => /Using incubator modules: jdk\.incubator\.foreign/ ,
     :unknown_cpu_vendor => /Unknown CPU vendor/,
     :onnxruntime_informational => /I:onnxruntime/,
-    :sve_vector_length => /Unable to get SVE vector length on this system/
+    :sve_vector_length => /Unable to get SVE vector length on this system/,
+    # Printed on stderr by the JVM when a library (e.g. Felix) uses sun.misc.Unsafe memory access methods (JEP 471)
+    :jvm_unsafe_deprecation => /WARNING: (A terminally deprecated method in sun\.misc\.Unsafe has been called|sun\.misc\.Unsafe::\w+ (has been called by |will be removed in a future release)|Please consider reporting this to the maintainers of class )/,
+    # Printed on stderr by the JVM when a library (e.g. JNA) calls a restricted method without native access enabled (JEP 472)
+    :jvm_restricted_method => /WARNING: (A restricted method in [\w.]+ has been called|[\w.]+::\w+ has been called by .+ in an unnamed module|Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module|Restricted methods will be blocked in a future release unless native access is enabled)/
   }
 
   # Allow that certain log messages may be ignored without the individual
