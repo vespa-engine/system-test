@@ -59,6 +59,11 @@ schema test {
       expression: rawScore(sv_fast)
     }
   }
+  rank-profile stw_scan inherits base {
+    first-phase {
+      expression: rawScore(sv_scan)
+    }
+  }
   rank-profile stdp_scan {
     first-phase {
       expression: rawScore(sv_scan)
