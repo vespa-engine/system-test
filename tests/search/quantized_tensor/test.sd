@@ -1,0 +1,15 @@
+# Copyright Vespa.ai. All rights reserved.
+schema test {
+  document test {
+    field id type int {
+      indexing: attribute | summary
+    }
+    field my_vector_f32 type tensor<float>(x[2]) {
+      indexing: %{INDEXING}
+      %{ATTRIBUTE}
+    }
+  }
+  rank-profile default {
+    %{RANK_PROFILE}
+  }
+}
