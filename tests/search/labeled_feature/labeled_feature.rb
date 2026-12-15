@@ -429,7 +429,7 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
     { false => 'scoring the whole field', true => 'scoring each element' }.each do |per_element, title|
       puts "  #{title} (all agree):"
       groups[per_element].each do |variant, sum, value|
-        puts format('    %-64s %10.5f', variant.name, sum)
+        puts format('    %-56s %10.5f', printed(variant.name), sum)
         puts "      #{tensor_string(value, variant.dims)}" unless value.is_a?(Numeric)
       end
     end
@@ -662,7 +662,7 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
 
   # Asserts that the tensor feature _name_ has type _type_ and exactly the cells in _exp_cells_ (address => value)
   def assert_tensor_feature(exp_cells, features, name, type, dims, doc)
-    puts "assert_tensor_feature (document #{doc}): #{name}: #{exp_cells}"
+    puts "assert_tensor_feature (document #{doc}): #{printed(name)}: #{exp_cells}"
     assert(features.has_key?(name), "Missing feature '#{name}' for document #{doc}")
     feature = features[name]
     assert_equal(type, feature['type'], "Type of feature '#{name}' for document #{doc}")
@@ -692,13 +692,18 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
   def assert_same_cells(features, name, other_name, doc, compare_values: true)
     cells = features[name]['cells']
     other_cells = features[other_name]['cells']
-    puts "assert_same_cells (document #{doc}): #{name}: #{cells}, #{other_name}: #{other_cells}"
+    puts "assert_same_cells (document #{doc}): #{printed(name)}: #{cells}, #{printed(other_name)}: #{other_cells}"
     assert_equal(cells.keys.sort, other_cells.keys.sort, "Cells of #{name} and #{other_name} for document #{doc}")
     return unless compare_values
     cells.each do |label, value|
       assert_approx(value, other_cells[label], EPS,
                     "Cell #{label} of #{name} and #{other_name} for document #{doc}: #{value} vs #{other_cells[label]}")
     end
+  end
+
+  # A feature name as printed: without the quotes the config model puts around the named arguments of labeled()
+  def printed(name)
+    name.delete('"')
   end
 
   # The cells of a tensor _feature_ with dimensions _dims_, sorted by address, with labels quoted as they may
