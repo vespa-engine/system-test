@@ -18,15 +18,16 @@ class QuantizedAttributeTest < SearchTest
     set_description('Test that adding a quantized attribute aspect populates tensors from ' +
                     'the document store, and that removing a quantized tensor attribute does ' +
                     '_not_ repopulate the document store from the attribute.')
+    sd_file = selfdir + 'single/test.sd'
     # It's not currently possible to go from a non-quantized attribute to a quantized
     # attribute, so we test the transition from a _regular_ field directly to a
     # quantized attribute. This will require a restart for repopulation.
-    deploy_app(SearchApp.new.sd(templated_schema(selfdir + 'test.sd', sd_no_attribute)))
+    deploy_app(SearchApp.new.sd(templated_schema(sd_file, sd_no_attribute)))
     start
     feed_and_wait_for_docs('test', 2, :file => selfdir + 'docs.json')
 
     # Now add some exciting quantized attribute-ness!
-    deploy_app(SearchApp.new.sd(templated_schema(selfdir + 'test.sd', sd_with_quantized_attribute)))
+    deploy_app(SearchApp.new.sd(templated_schema(sd_file, sd_with_quantized_attribute)))
     restart_search_node(wait_until_docs_searchable: true)
 
     attr_config = get_tensor_attr_stats('test', 'my_vector_f32')['config']
@@ -38,18 +39,18 @@ class QuantizedAttributeTest < SearchTest
     result = get_doc_doc1_search_result
     # Testing the actual dequantized representation technically binds us to the exact seed used
     # for random rotations, but it's fine to have at least one test that breaks if this changes.
-    assert_arrays_approx_equal([1.68518, 3.209876], docsum_tensor_from_result(result, 0), 0.0001)
-    assert_arrays_approx_equal([5.62568, 10.71559], docsum_tensor_from_result(result, 1), 0.0001)
+    assert_arrays_approx_equal(doc0_expected_q4_tensor, docsum_tensor_from_result(result, 0), 0.0001)
+    assert_arrays_approx_equal(doc1_expected_q4_tensor, docsum_tensor_from_result(result, 1), 0.0001)
 
     # Remove the attribute aspect entirely.
     # The document store shall _not_ have been repopulated from the removed attribute
-    deploy_app(SearchApp.new.sd(templated_schema(selfdir + 'test.sd', sd_no_attribute)))
+    deploy_app(SearchApp.new.sd(templated_schema(sd_file, sd_no_attribute)))
     restart_search_node
     assert_equal([2.0, 3.0], get_document_tensor('id:test:test::0'))
     assert_equal([5.0, 11.0], get_document_tensor('id:test:test::1'))
 
     # If we recreate a _non-quantized_ attribute, it shall have full precision.
-    deploy_app(SearchApp.new.sd(templated_schema(selfdir + 'test.sd', sd_with_regular_attribute)))
+    deploy_app(SearchApp.new.sd(templated_schema(sd_file, sd_with_regular_attribute)))
     restart_search_node(wait_until_docs_searchable: true)
 
     result = get_doc_doc1_search_result
@@ -60,7 +61,7 @@ class QuantizedAttributeTest < SearchTest
   def test_get_and_visit_of_quantized_tensors_fetches_originals_from_doc_store
     set_description('Test that Get and Visit of a quantized field will return the original tensor ' +
                     'from the document store, not the lossy, dequantized representation.')
-    deploy_app(SearchApp.new.sd(templated_schema(selfdir + 'test.sd', sd_with_quantized_attribute)))
+    deploy_app(SearchApp.new.sd(templated_schema(selfdir + 'single/test.sd', sd_with_quantized_attribute)))
     start
     feed_and_wait_for_docs('test', 2, :file => selfdir + 'docs.json')
 
@@ -74,6 +75,24 @@ class QuantizedAttributeTest < SearchTest
     assert_equal(2, id_to_tensor.size)
     assert_equal([2.0, 3.0], id_to_tensor['id:test:test::0'])
     assert_equal([5.0, 11.0], id_to_tensor['id:test:test::1'])
+  end
+
+  def test_concrete_and_synthetic_fields_can_have_asymmetric_cell_data_types
+    set_description('Test that concrete fields and synthetic quantized fields can have ' +
+                    'asymmetric cell data types.')
+    deploy_app(SearchApp.new.sd(selfdir + 'synthetic/test.sd'))
+    start
+    feed_and_wait_for_docs('test', 2, :file => selfdir + 'docs.json')
+    q_tensor_name = 'my_vector_bf16_q4'
+    # Synthetic field should have the expected (un-)quantized config
+    attr_config = get_tensor_attr_stats('test', q_tensor_name)['config']
+    assert_equal('tensor<bfloat16>(x[2])', attr_config['unquantized_type'])
+    assert_equal('tensor<int8>(x[5])', attr_config['type']) # f32 scale + 2x 4bit quants
+    assert_equal({'bits' => 4, 'mode'=> 'InnerProduct'}, attr_config['quantization'])
+
+    result = get_doc_doc1_search_result
+    assert_arrays_approx_equal(doc0_expected_q4_tensor, docsum_tensor_from_result(result, 0, q_tensor_name), 0.0001)
+    assert_arrays_approx_equal(doc1_expected_q4_tensor, docsum_tensor_from_result(result, 1, q_tensor_name), 0.0001)
   end
 
   def sd_no_attribute
@@ -137,6 +156,14 @@ class QuantizedAttributeTest < SearchTest
     get_query(1, -2)
   end
 
+  def doc0_expected_q4_tensor
+    [1.68518, 3.209876]
+  end
+
+  def doc1_expected_q4_tensor
+    [5.62568, 10.71559]
+  end
+
   def restart_search_node(wait_until_docs_searchable: false)
     vespa.stop_content_node('search', 0)
     vespa.start_content_node('search', 0)
@@ -169,8 +196,10 @@ class QuantizedAttributeTest < SearchTest
     end
   end
 
-  def docsum_tensor_from_result(result, hit_num)
-    result.hit[hit_num].field['my_vector_f32']['values']
+  def docsum_tensor_from_result(result, hit_num, tensor = 'my_vector_f32')
+    t = result.hit[hit_num].field[tensor]
+    flunk("Tensor field '#{tensor}' is not present in document summary") if t.nil?
+    t['values']
   end
 
   def get_doc_doc1_search_result

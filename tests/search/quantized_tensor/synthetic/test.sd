@@ -1,0 +1,30 @@
+# Copyright Vespa.ai. All rights reserved.
+schema test {
+  document test {
+    field id type int {
+      indexing: attribute | summary
+    }
+    field my_vector_f32 type tensor<float>(x[2]) {
+      indexing: summary
+    }
+  }
+  field my_vector_bf16_q4 type tensor<bfloat16>(x[2]) {
+    indexing: input my_vector_f32 | attribute | summary
+    attribute {
+      distance-metric: dotproduct
+      quantization {
+        bits: 4
+      }
+    }
+  }
+  rank-profile default {
+    inputs {
+      query(qvector) tensor<bfloat16>(x[2])
+    }
+    first-phase {
+      expression {
+        sum(query(qvector) * attribute(my_vector_bf16_q4))
+      }
+    }
+  }
+}
