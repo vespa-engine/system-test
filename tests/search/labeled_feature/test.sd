@@ -167,6 +167,37 @@ schema test {
     }
   }
 
+  # All the bm25 variants, summed per index field and compared by LabeledFeatureTest#compare_bm25_variants.
+  # Must match LabeledFeatureTest#bm25_variants.
+  rank-profile compare {
+    rank-properties {
+      bm25(content).averageFieldLength: 4.0
+      bm25(content).averageElementLength: 4.0
+      bm25(contenta).averageFieldLength: 8.0
+      bm25(contenta).averageElementLength: 4.0
+      elementwise(bm25(content),x,float).averageElementLength: 4.0
+      elementwise(bm25(contenta),x,float).averageElementLength: 4.0
+    }
+    first-phase {
+      expression: bm25(content) + bm25(contenta)
+    }
+    match-features {
+      bm25(content)
+      bm25(contenta)
+      bm25_for_labels(content)
+      bm25_for_labels(contenta)
+      labeled(bm25, label: l, field: content)
+      labeled(bm25, label: l, field: contenta)
+      labeled(bm25, label: l, fields: f)
+      labeled(bm25, fields: f, label.1: clause, label.2: variant)
+      elementwise(bm25(content),x,float)
+      elementwise(bm25(contenta),x,float)
+      labeled(bm25, label: l, field: content, elements: e)
+      labeled(bm25, label: l, field: contenta, elements: e)
+      labeled(bm25, label: l, fields: f, elements: e)
+    }
+  }
+
   # Per-clause query weights applied to the bm25 scores of the labeled terms
   rank-profile weighted {
     inputs {
