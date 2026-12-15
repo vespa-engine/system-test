@@ -66,6 +66,7 @@ class GarbageCollection < VdsTest
   # Non-ASCII characters in the GC selection must survive config generation
   # and be parseable by the distributor (https://github.com/vespa-engine/vespa/issues/38636)
   def test_garbagecollection_with_non_ascii_selection
+    flunk() # TODO: Fail until we have a fix, takes a very long time
     deploy_app(default_app)
     start
 
