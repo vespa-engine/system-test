@@ -47,8 +47,8 @@ class QuantizedAttributeTest < SearchTest
     # The document store shall _not_ have been repopulated from the removed attribute
     deploy_app(SearchApp.new.sd(templated_schema(sd_file, sd_no_attribute)))
     restart_search_node
-    assert_equal([2.0, 3.0], get_document_tensor('id:test:test::0'))
-    assert_equal([5.0, 11.0], get_document_tensor('id:test:test::1'))
+    assert_equal([5.0, 11.0], get_document_tensor('id:test:test::0'))
+    assert_equal([2.0, 3.0], get_document_tensor('id:test:test::1'))
 
     # If we recreate a _non-quantized_ attribute, it shall have full precision.
     deploy_app(SearchApp.new.sd(templated_schema(sd_file, sd_with_regular_attribute)))
@@ -56,8 +56,8 @@ class QuantizedAttributeTest < SearchTest
 
     result = get_doc_doc1_search_result
     puts result
-    assert_equal([2.0, 3.0], docsum_tensor_from_result(result, 0))
-    assert_equal([5.0, 11.0], docsum_tensor_from_result(result, 1))
+    assert_equal([5.0, 11.0], docsum_tensor_from_result(result, 0))
+    assert_equal([2.0, 3.0], docsum_tensor_from_result(result, 1))
   end
 
   def test_get_and_visit_of_quantized_tensors_fetches_originals_from_doc_store
@@ -68,15 +68,15 @@ class QuantizedAttributeTest < SearchTest
     feed_and_wait_for_docs('test', 2, :file => selfdir + 'docs.json')
 
     # Documents retrieved via Get should not be in their quantized form
-    assert_equal([2.0, 3.0], get_document_tensor('id:test:test::0'))
-    assert_equal([5.0, 11.0], get_document_tensor('id:test:test::1'))
+    assert_equal([5.0, 11.0], get_document_tensor('id:test:test::0'))
+    assert_equal([2.0, 3.0], get_document_tensor('id:test:test::1'))
 
     # Same applies to documents retrieved via visiting
     visit_res = vespa.document_api_v1.visit(:cluster => 'search', :wantedDocumentCount => 2)
     id_to_tensor = visit_res['documents'].map{ |d| [d['id'], d['fields']['my_vector_f32']['values']] }.to_h
     assert_equal(2, id_to_tensor.size)
-    assert_equal([2.0, 3.0], id_to_tensor['id:test:test::0'])
-    assert_equal([5.0, 11.0], id_to_tensor['id:test:test::1'])
+    assert_equal([5.0, 11.0], id_to_tensor['id:test:test::0'])
+    assert_equal([2.0, 3.0], id_to_tensor['id:test:test::1'])
   end
 
   def test_concrete_and_synthetic_fields_can_have_asymmetric_cell_data_types
@@ -156,15 +156,15 @@ class QuantizedAttributeTest < SearchTest
 
   # Query that returns doc 0 as the highest ranked hit, followed by doc 1
   def doc0_doc1_query
-    get_query(1, -2)
+    get_query(5, 7)
   end
 
   def doc0_expected_q4_tensor
-    [1.68518, 3.209876]
+    [5.62568, 10.71559]
   end
 
   def doc1_expected_q4_tensor
-    [5.62568, 10.71559]
+    [1.68518, 3.209876]
   end
 
   def restart_search_node(wait_until_docs_searchable: false)
