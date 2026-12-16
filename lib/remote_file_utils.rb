@@ -11,7 +11,7 @@ module RemoteFileUtils
 
     case source_url.scheme
     when "s3"
-      cmd = "aws s3 cp #{source_url} #{localfile}"
+      cmd = "aws s3 cp #{source_url} #{localfile} --only-show-errors"
     else
       cmd = "wget -nv -O'#{localfile}' '#{source_url}'"
     end
