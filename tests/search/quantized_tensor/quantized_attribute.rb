@@ -37,6 +37,7 @@ class QuantizedAttributeTest < SearchTest
 
     # Document summaries from quantized tensors are their _dequantized_ representations.
     result = get_doc_doc1_search_result
+    puts result
     # Testing the actual dequantized representation technically binds us to the exact seed used
     # for random rotations, but it's fine to have at least one test that breaks if this changes.
     assert_arrays_approx_equal(doc0_expected_q4_tensor, docsum_tensor_from_result(result, 0), 0.0001)
@@ -54,6 +55,7 @@ class QuantizedAttributeTest < SearchTest
     restart_search_node(wait_until_docs_searchable: true)
 
     result = get_doc_doc1_search_result
+    puts result
     assert_equal([2.0, 3.0], docsum_tensor_from_result(result, 0))
     assert_equal([5.0, 11.0], docsum_tensor_from_result(result, 1))
   end
@@ -91,6 +93,7 @@ class QuantizedAttributeTest < SearchTest
     assert_equal({'bits' => 4, 'mode'=> 'InnerProduct'}, attr_config['quantization'])
 
     result = get_doc_doc1_search_result
+    puts result
     assert_arrays_approx_equal(doc0_expected_q4_tensor, docsum_tensor_from_result(result, 0, q_tensor_name), 0.0001)
     assert_arrays_approx_equal(doc1_expected_q4_tensor, docsum_tensor_from_result(result, 1, q_tensor_name), 0.0001)
   end
