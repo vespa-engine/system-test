@@ -14,6 +14,14 @@ class QuantizedAttributeTest < SearchTest
     stop
   end
 
+  def deploy_app_and_converge(app)
+    deploy_output = deploy_app(app)
+    # We have to wait for the container to get updated config, or it will not
+    # use the correct query tensor encoding when querying the backend.
+    wait_for_application(vespa.container.values.first, deploy_output)
+    wait_for_reconfig(get_generation(deploy_output).to_i, 600, false)
+  end
+
   def test_can_add_and_remove_attribute_aspect_with_quantization
     set_description('Test that adding a quantized attribute aspect populates tensors from ' +
                     'the document store, and that removing a quantized tensor attribute does ' +
@@ -27,7 +35,7 @@ class QuantizedAttributeTest < SearchTest
     feed_and_wait_for_docs('test', 2, :file => selfdir + 'docs.json')
 
     # Now add some exciting quantized attribute-ness!
-    deploy_app(SearchApp.new.sd(templated_schema(sd_file, sd_with_quantized_attribute)))
+    deploy_app_and_converge(SearchApp.new.sd(templated_schema(sd_file, sd_with_quantized_attribute)))
     restart_search_node(wait_until_docs_searchable: true)
 
     attr_config = get_tensor_attr_stats('test', 'my_vector_f32')['config']
@@ -45,13 +53,13 @@ class QuantizedAttributeTest < SearchTest
 
     # Remove the attribute aspect entirely.
     # The document store shall _not_ have been repopulated from the removed attribute
-    deploy_app(SearchApp.new.sd(templated_schema(sd_file, sd_no_attribute)))
+    deploy_app_and_converge(SearchApp.new.sd(templated_schema(sd_file, sd_no_attribute)))
     restart_search_node
     assert_equal([5.0, 11.0], get_document_tensor('id:test:test::0'))
     assert_equal([2.0, 3.0], get_document_tensor('id:test:test::1'))
 
     # If we recreate a _non-quantized_ attribute, it shall have full precision.
-    deploy_app(SearchApp.new.sd(templated_schema(sd_file, sd_with_regular_attribute)))
+    deploy_app_and_converge(SearchApp.new.sd(templated_schema(sd_file, sd_with_regular_attribute)))
     restart_search_node(wait_until_docs_searchable: true)
 
     result = get_doc_doc1_search_result
