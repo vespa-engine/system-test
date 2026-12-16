@@ -377,8 +377,14 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
 
   # A first pass comparing all the bm25 variants on contenta. Every term carries a label in two parts, so all the
   # variants scoring the whole field agree with bm25(contenta), and all those scoring each element agree with
-  # elementwise(bm25(contenta)), however the labels are shared. The two kinds of variants only agree when the
-  # matching terms are in a single element of the same length relative to the average.
+  # elementwise(bm25(contenta)), however the labels are shared. The sum over the elements generally differs from
+  # the score of the whole field: per element, the term frequency is saturated within each element and normalized
+  # by length_e / averageElementLength instead of length / averageFieldLength, and each matching element adds a
+  # score of its own. With the same idf, a term scores the same both ways when all its occurrences are in a single
+  # element and length_e / averageElementLength == length / averageFieldLength. In documents 0-2, contenta has two
+  # elements of the same length, and the averageFieldLength (8) is twice the averageElementLength (4), so every
+  # element has the field's relative length: there the two only differ for a term matching several elements (a in
+  # document 0). In COMPARISON_DOC no element has the field's relative length, so they differ for every term.
   def compare_bm25_variants
     queries = {
       'a single labeled term' => [Term.new('contenta', 'a', 'foo1,bar1')],
