@@ -51,7 +51,6 @@ class FeedingWithBucketContentionTest < PerformanceTest
     [true, false].each do |shuffle_feed|
       feed_docs_to_locations(locations: 3000, docs_per_location: 1000, shuffle: shuffle_feed)
     end
-    stop
   end
 
   def feed_docs_to_locations(locations:, docs_per_location:, shuffle:)
