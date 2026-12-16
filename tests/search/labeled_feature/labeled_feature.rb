@@ -14,6 +14,7 @@ require 'json'
 #   tuned     the bm25 variant with the k1 and b of bm25(content)
 #   weighted  labels split in parts with label.1 and label.2, weighted per part with a query tensor
 #   boost     the score of a labeled() query item wrapper, sliced out on its label
+#   compare   all the bm25 variants of contenta, in a first pass with queries where they can agree
 class LabeledFeatureTest < IndexedStreamingSearchTest
 
   # The documents, with the list of elements of each field (one element for a single-value field). The
@@ -34,11 +35,19 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
       'tags' => ['green'], 'coordinates' => [0.0, 0.0, 5.0], 'categories' => { 'music' => 1.0 },
       'interests' => { 'c' => 4 }, 'latitude' => 63.5, 'manual_zcurve' => ['5'],
       'persons' => [['bob', 1980]],
-      'attributes' => { 'color' => 'red', 'size' => 'small' } }
+      'attributes' => { 'color' => 'red', 'size' => 'small' } },
+    # Longer fields: contenta has elements of quite different lengths (one without any of the query words), so
+    # the scores per element differ from those of the whole field (see compare_bm25_variants)
+    { 'content' => ['b a c a d a e g'],
+      'contenta' => ['a b c d e f g h i j a', 'b b', 'x y z', 'd a e a2 a', 'e e e b e e'],
+      'tags' => ['blue', 'yellow'], 'coordinates' => [3.0, 3.0, 3.0], 'categories' => { 'news' => 0.5, 'music' => 2.0 },
+      'interests' => { 'a' => 1, 'c' => 1, 'd' => 7 }, 'latitude' => 63.3, 'manual_zcurve' => ['9'],
+      'persons' => [['john', 1990], ['jane', 1985], ['john', 1980]],
+      'attributes' => { 'color' => 'green', 'shade' => 'red', 'size' => 'large' } }
   ]
-  # The query vector for nearestNeighbor: the euclidean distances to the documents are 1, 1 and sqrt(27)
+  # The query vector for nearestNeighbor: the euclidean distances to the documents are 1, 1, sqrt(27) and sqrt(17)
   QUERY_VECTOR = [1.0, 1.0, 0.0]
-  # The query tensor for sparseTensorWand: the dot products with the documents are 2.5, 1.5 and 0
+  # The query tensor for sparseTensorWand: the dot products with the documents are 2.5, 1.5, 0 and 0.25
   QUERY_CATEGORIES = { 'sports' => 1.0, 'news' => 0.5 }
   # All locations have this longitude, so that the distance is the difference in latitude
   LONGITUDE = 10.4
@@ -95,9 +104,9 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
     end
   end
   # Other query operators giving a raw score, carrying _label_ and searching the field given by _kind_:
-  #   :dot_product         dotProduct(interests, {a:10, b:1})       raw score: the dot product (23, 1, -)
-  #   :wand                wand(interests, {b:5, c:2})              raw score: the dot product (15, 5, 8)
-  #   :sparse_dot_product  sparseTensorDotProduct(categories, ...)  raw score: the dot product (2, 6, 0.5)
+  #   :dot_product         dotProduct(interests, {a:10, b:1})       raw score: the dot product (23, 1, -, 10)
+  #   :wand                wand(interests, {b:5, c:2})              raw score: the dot product (15, 5, 8, 2)
+  #   :sparse_dot_product  sparseTensorDotProduct(categories, ...)  raw score: the dot product (2, 6, 0.5, 2)
   #   :geo                 geoLocation(location, 63.0, 10.4, 40 km) raw score: 1 / (1 + distance in km)
   RawScoreOperator = Struct.new(:kind, :label) do
     def field
@@ -142,6 +151,20 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
     end
   end
 
+  # A bm25 variant in the compare profile: the match feature _name_ (a scalar, or a tensor with dimensions _dims_),
+  # summed over its cells for one index field. The expected sum is given by the labeled(bm25, ...) _model_: over
+  # all the terms searching the field (as if they had the same label) when _all_terms_, otherwise over the labeled
+  # ones. The cells of the field are those with it in the fields dimension of the model, if it has one.
+  Bm25Variant = Struct.new(:name, :dims, :model, :all_terms) do
+    def fields_dim
+      model.args['fields']
+    end
+
+    def per_element?
+      model.args.include?('elements')
+    end
+  end
+
   def self.final_test_methods
     ['test_labeled_feature_validation']
   end
@@ -177,6 +200,7 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
     start
     feed_docs
 
+    compare_bm25_variants
     assert_queries
     unless is_streaming
       # Same results from the disk index
@@ -330,6 +354,115 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
       assert_relevancy_of(expected_cells(sum_feature, items, doc).values.sum, hit, doc)
     end
     assert_legacy_profile(recall, rank_items: rank_items, params: params)
+  end
+
+  # The bm25 variants compared for index field _field_: first those scoring the whole field, then those scoring
+  # each element
+  def bm25_variants(field)
+    whole_field = Feature.new('bm25', 'field' => field, 'label' => 'l')
+    per_element = Feature.new('bm25', 'field' => field, 'elements' => 'x', 'label' => 'l')
+    labeled = lambda { |feature| Bm25Variant.new(feature.name, feature.dims, feature, false) }
+    [Bm25Variant.new("bm25(#{field})", [], whole_field, true),
+     Bm25Variant.new("bm25_for_labels(#{field})", ['label'], whole_field, false),
+     labeled.call(Feature.new('bm25', 'label' => 'l', 'field' => field)),
+     labeled.call(Feature.new('bm25', 'label' => 'l', 'fields' => 'f')),
+     labeled.call(Feature.new('bm25', 'fields' => 'f', 'label.1' => 'clause', 'label.2' => 'variant')),
+     Bm25Variant.new("elementwise(bm25(#{field}),x,float)", ['x'], per_element, true),
+     labeled.call(Feature.new('bm25', 'label' => 'l', 'field' => field, 'elements' => 'e')),
+     labeled.call(Feature.new('bm25', 'label' => 'l', 'fields' => 'f', 'elements' => 'e'))]
+  end
+
+  # The document with the long, multi-element contenta, for which the comparison of the bm25 variants is printed
+  COMPARISON_DOC = 3
+
+  # A first pass comparing all the bm25 variants on contenta. Every term carries a label in two parts, so all the
+  # variants scoring the whole field agree with bm25(contenta), and all those scoring each element agree with
+  # elementwise(bm25(contenta)), however the labels are shared. The sum over the elements generally differs from
+  # the score of the whole field: per element, the term frequency is saturated within each element and normalized
+  # by length_e / averageElementLength instead of length / averageFieldLength, and each matching element adds a
+  # score of its own. With the same idf, a term scores the same both ways when all its occurrences are in a single
+  # element and length_e / averageElementLength == length / averageFieldLength. In documents 0-2, contenta has two
+  # elements of the same length, and the averageFieldLength (8) is twice the averageElementLength (4), so every
+  # element has the field's relative length: there the two only differ for a term matching several elements (a in
+  # document 0). In COMPARISON_DOC no element has the field's relative length, so they differ for every term.
+  def compare_bm25_variants
+    queries = {
+      'a single labeled term' => [Term.new('contenta', 'a', 'foo1,bar1')],
+      'three terms with the same label' => ['a', 'b', 'e'].map { |word| Term.new('contenta', word, 'foo1,bar1') },
+      'four terms with different labels' => [Term.new('contenta', 'a', 'foo1,bar1'),
+                                              Term.new('contenta', 'b', 'foo1,bar2'),
+                                              Term.new('contenta', 'e', 'foo2,bar2'),
+                                              Term.new('contenta', 'd', 'foo3,bar3')]
+    }
+    queries.each { |description, terms| assert_bm25_comparison(description, terms) }
+  end
+
+  # Checks the bm25 variants of contenta against the model and asserts that those scoring the whole field agree,
+  # as do those scoring each element. For COMPARISON_DOC, prints them and whether the two kinds agree.
+  def assert_bm25_comparison(description, terms)
+    field = 'contenta'
+    run_query(terms, 'compare').each do |doc, hit|
+      mf = hit.field['matchfeatures']
+      sums = bm25_variants(field).map do |variant|
+        sum = bm25_variant_sum(mf, variant, field)
+        expected = expected_bm25_variant_sum(variant, terms, field, doc)
+        assert_approx(expected, sum, EPS,
+                      "Sum of #{variant.name} for field #{field} in document #{doc}: expected #{expected}, was #{sum}")
+        [variant, sum, mf[variant.name]]
+      end
+      groups = sums.group_by { |variant, _| variant.per_element? }
+      groups.each_value do |members|
+        members.each do |variant, sum|
+          reference, reference_sum = members.first
+          assert_approx(reference_sum, sum, EPS, "#{variant.name} and #{reference.name} in document #{doc}, " \
+                                                 "with #{description}: #{sum} vs #{reference_sum}")
+        end
+      end
+      assert_relevancy_of(sums.first[1], hit, doc)
+      print_bm25_comparison(description, terms, groups, field, doc) if doc == COMPARISON_DOC
+    end
+  end
+
+  def print_bm25_comparison(description, terms, groups, field, doc)
+    lengths = element_lengths(doc, field)
+    words = terms.map(&:word).uniq
+    puts "Comparing the bm25 variants with #{description}, in document #{doc}:"
+    puts "  query:    #{field} contains " + terms.map { |term| "#{term.word} ('#{term.label}')" }.join(', ')
+    puts "  #{field}: length #{lengths.sum} (average #{AVG_FIELD_LENGTH[field]}), " \
+         "elements of lengths #{lengths.join(', ')} (average #{AVG_ELEMENT_LENGTH[field]})"
+    puts '  occurrences per element: ' +
+         words.map { |word| "#{word}: #{occurrences(doc, field, word).join('+')}" }.join(', ')
+    { false => 'scoring the whole field', true => 'scoring each element' }.each do |per_element, title|
+      puts "  #{title} (all agree):"
+      groups[per_element].each do |variant, sum, value|
+        puts format('    %-56s %10.5f', printed(variant.name), sum)
+        puts "      #{tensor_string(value, variant.dims)}" unless value.is_a?(Numeric)
+      end
+    end
+    whole_field = groups[false].first[1]
+    per_element = groups[true].first[1]
+    if (whole_field - per_element).abs <= EPS * [1.0, whole_field.abs].max
+      puts format('  the two agree (%.5f)', whole_field)
+    else
+      puts format('  the two DIFFER (%.5f vs %.5f): scoring each element normalizes by the element length ' \
+                  'instead of the field length, saturates the term frequency within each element instead of the ' \
+                  'whole field, and adds a score for each matching element', whole_field, per_element)
+    end
+  end
+
+  # The sum of the cells of _variant_ in _field_ in the match features _mf_
+  def bm25_variant_sum(mf, variant, field)
+    assert(mf.has_key?(variant.name), "Missing feature '#{variant.name}'")
+    value = mf[variant.name]
+    return value.to_f if value.is_a?(Numeric)
+    cells = tensor_cells(value, variant.dims)
+    cells.sum { |address, v| variant.fields_dim.nil? || address[variant.fields_dim] == field ? v : 0.0 }
+  end
+
+  def expected_bm25_variant_sum(variant, items, field, doc)
+    terms = variant.all_terms ? searched_terms(items).map { |term| Term.new(term.field, term.word, 'all') } : items
+    cells = expected_cells(variant.model, terms, doc)
+    cells.sum { |address, v| variant.fields_dim.nil? || address[variant.fields_dim] == field ? v : 0.0 }
   end
 
   # Compares labeled() with the older features it can emulate: bm25_for_labels(F) and elementwise(bm25(F)).
@@ -535,17 +668,11 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
 
   # Asserts that the tensor feature _name_ has type _type_ and exactly the cells in _exp_cells_ (address => value)
   def assert_tensor_feature(exp_cells, features, name, type, dims, doc)
-    puts "assert_tensor_feature (document #{doc}): #{name}: #{exp_cells}"
+    puts "assert_tensor_feature (document #{doc}): #{printed(name)}: #{exp_cells}"
     assert(features.has_key?(name), "Missing feature '#{name}' for document #{doc}")
     feature = features[name]
     assert_equal(type, feature['type'], "Type of feature '#{name}' for document #{doc}")
-    cells = feature['cells']
-    act_cells = if cells.is_a?(Hash)
-                  # short form of a tensor with a single mapped dimension
-                  cells.map { |label, value| [{ dims[0] => label }, value] }.to_h
-                else
-                  cells.map { |cell| [cell['address'], cell['value']] }.to_h
-                end
+    act_cells = tensor_cells(feature, dims)
     exp = exp_cells.map { |address, value| [address_string(address), value] }.to_h
     act = act_cells.map { |address, value| [address_string(address), value] }.to_h
     assert_equal(exp.keys.sort, act.keys.sort, "Cells of feature '#{name}' for document #{doc}: #{act}")
@@ -555,18 +682,43 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
     end
   end
 
+  # The cells (address => value) of a tensor _feature_ with dimensions _dims_
+  def tensor_cells(feature, dims)
+    cells = feature['cells']
+    if cells.is_a?(Hash)
+      # short form of a tensor with a single mapped dimension
+      cells.map { |label, value| [{ dims[0] => label }, value] }.to_h
+    else
+      cells.map { |cell| [cell['address'], cell['value']] }.to_h
+    end
+  end
+
   # Asserts that the features _name_ and _other_name_ (both tensors with a single mapped dimension) have
   # the same cells, also with the same values unless _compare_values_ is false
   def assert_same_cells(features, name, other_name, doc, compare_values: true)
     cells = features[name]['cells']
     other_cells = features[other_name]['cells']
-    puts "assert_same_cells (document #{doc}): #{name}: #{cells}, #{other_name}: #{other_cells}"
+    puts "assert_same_cells (document #{doc}): #{printed(name)}: #{cells}, #{printed(other_name)}: #{other_cells}"
     assert_equal(cells.keys.sort, other_cells.keys.sort, "Cells of #{name} and #{other_name} for document #{doc}")
     return unless compare_values
     cells.each do |label, value|
       assert_approx(value, other_cells[label], EPS,
                     "Cell #{label} of #{name} and #{other_name} for document #{doc}: #{value} vs #{other_cells[label]}")
     end
+  end
+
+  # A feature name as printed: without the quotes the config model puts around the named arguments of labeled()
+  def printed(name)
+    name.delete('"')
+  end
+
+  # The cells of a tensor _feature_ with dimensions _dims_, sorted by address, with labels quoted as they may
+  # contain commas
+  def tensor_string(feature, dims)
+    cells = tensor_cells(feature, dims).map do |address, value|
+      ['{' + address.sort.map { |dim, label| "#{dim}:'#{label}'" }.join(', ') + '}', value]
+    end
+    '{ ' + cells.sort.map { |address, value| format('%s: %.5f', address, value) }.join(', ') + ' }'
   end
 
   def address_string(address)
