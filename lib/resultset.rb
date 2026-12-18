@@ -254,18 +254,29 @@ class Resultset
       if av.is_a? Numeric
         af = av.to_f
         bf = bv.to_f
-        if (af + 1e-6 < bf)
-          raise "Float values for '#{k}' differ: #{af} < #{bf}"
-        end
-        if (af - 1e-6 > bf)
-          raise "Float values for '#{k}' differ: #{af} > #{bf}"
+        if (af + 1e-6 < bf) || (af - 1e-6 > bf)
+          raise "Float values for '#{k}' differ: Expected #{af}, got #{bf}"
         end
       elsif av.is_a?(Hash) && bv.is_a?(Hash)
         check_approx_eq_hash(av, bv, k)
       elsif av.is_a?(Array) && bv.is_a?(Array)
         check_approx_eq_array(av, bv, k)
       elsif ! (av == bv)
-        raise "Values for '#{k}' are unequal: '#{av}' != '#{bv}'"
+        raise unequal_values_message(k, av, bv)
+      end
+    end
+
+    # Returns a message describing that the expected and actual values are unequal.
+    # Long values are put on separate, aligned lines to ease visual comparison.
+    def unequal_values_message(k, expected, actual)
+      e = expected.to_s
+      a = actual.to_s
+      if e.length > 40 || a.length > 40 || e.include?("\n") || a.include?("\n")
+        "Values for '#{k}' are unequal:\n" +
+        "Expected: '#{e}'\n" +
+        "Actual:   '#{a}'\n"
+      else
+        "Values for '#{k}' are unequal: Expected '#{e}', got '#{a}'"
       end
     end
 
