@@ -101,7 +101,7 @@ class SortingMissing < IndexedStreamingSearchTest
   end
 
   def check_sorted(sortspec, exp_ids)
-    yql = 'select * from sources * where true'
+    yql = 'select *'
     form = [['yql', yql]]
     form.push(['sortspec', sortspec]) unless sortspec.nil?
     encoded_form = URI.encode_www_form(form)
@@ -118,7 +118,7 @@ class SortingMissing < IndexedStreamingSearchTest
   end
 
   def check_sorted_error(sortspec)
-    yql = 'select * from sources * where true'
+    yql = 'select *'
     form = [['yql', yql],['sortspec', sortspec]]
     encoded_form = URI.encode_www_form(form)
     puts "encoded_form='#{encoded_form}'"

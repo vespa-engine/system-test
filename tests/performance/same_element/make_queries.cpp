@@ -5,7 +5,7 @@
 #include <iostream>
 
 void print_query(std::ostream& os, size_t array_size, size_t num_indices) {
-    os << "/search/?yql=select%20*%20from%20sources%20*%20where%20"
+    os << "/search/?yql=select%20*%20where%20"
        << "bool_array%20contains%20(%7BelementFilter:[";
 
     bool first = true;

@@ -97,7 +97,7 @@ class SameElementOperator < IndexedStreamingSearchTest
   end
 
   def check_summary(query, summary)
-    form = [['yql', "select * from sources * where #{query}"],
+    form = [['yql', "select * where #{query}"],
             ['summary', summary]]
     encoded_query_form = URI.encode_www_form(form)
     result = search(encoded_query_form)
@@ -134,7 +134,7 @@ class SameElementOperator < IndexedStreamingSearchTest
     puts "check_features: annotated query is #{annotated_query}"
     puts "check_features: exp_scores is #{exp_scores}"
     elementwise_bm25_feature_name = 'elementwise(bm25(sa),x,double)'
-    result = search({ 'yql' => "select * from sources * where #{annotated_query}",
+    result = search({ 'yql' => "select * where #{annotated_query}",
                       'summary' => 'meo' })
     assert_equal(1, result.hit.size)
     for doc in 0...result.hit.size

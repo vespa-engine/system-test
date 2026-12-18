@@ -49,7 +49,7 @@ class QueryFeaturesDocFreq < IndexedStreamingSearchTest
   end
 
   def get_significance(annotation)
-    yql = "select * from sources * where default contains ({#{annotation}}\"a\")"
+    yql = "select * where default contains ({#{annotation}}\"a\")"
     sf = search({'yql' => yql}).hit[0].field["summaryfeatures"]
     sf.fetch("term(0).significance")
   end
@@ -94,7 +94,7 @@ class QueryFeaturesDocFreq < IndexedStreamingSearchTest
   end
 
   def assert_query_term_document_frequency(expected, where)
-    yql = "select * from sources * where #{where}"
+    yql = "select * where #{where}"
     sf = search({'yql' => yql}).hit[0].field["summaryfeatures"]
     assert_mapped_tensor_feature(expected, sf, "queryTermDocumentFrequency(a)", "tensor<float>(term{})")
   end

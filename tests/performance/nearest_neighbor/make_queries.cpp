@@ -72,7 +72,7 @@ print_nns(std::ostream& os, bool approximate, int target_hits, int explore_hits,
 void
 print_query(std::ostream& os, bool approximate, int target_hits, int explore_hits, int filter_percent, float radius, const Interval &latitude, const Interval &longitude, const std::string& doc_tensor, const FloatVector& vector)
 {
-    os << "/search/?yql=select%20*%20from%20sources%20*%20where%20";
+    os << "/search/?yql=select%20*%20where%20";
     print_nns(os, approximate, target_hits, explore_hits, doc_tensor);
     if (filter_percent > 0) {
         os << "%20and%20filter" << eq << filter_percent;

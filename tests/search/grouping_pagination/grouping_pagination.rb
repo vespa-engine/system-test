@@ -37,7 +37,7 @@ class GroupingPagination < IndexedStreamingSearchTest
                "each%28max%282%29+" +
                "each%28output%28summary%28%29%29%29%29%29%29"
     my_assert_query("/search/?query=sddocname:song&hits=0&select=#{grouping}&continue=" + continue.join('+'), file)
-    my_assert_query("/search/?hits=0&yql=select%20%2A%20from%20sources%20%2A%20where%20sddocname%20contains%20%27song%27%20%7C%20" +
+    my_assert_query("/search/?hits=0&yql=select%20%2A%20where%20sddocname%20contains%20%27song%27%20%7C%20" +
                     "[{ 'continuations':['" + continue.join("','") + "'] }]#{grouping}%3B", file)
   end
 

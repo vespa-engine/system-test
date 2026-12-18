@@ -23,7 +23,7 @@ class NearestNeighborPerformanceTest < PerformanceTest
   Q = '%22'
   LB = '[%7B'
   RB = '%7D]'
-  PRE = 'select+*+from+sources+*+where+'
+  PRE = 'select+*+where+'
   NNS = 'nearestNeighbor(dvector,qvector);'
   RFQV = 'ranking.features.query(qvector)'
   RFQB = 'ranking.features.query(qbvector)'

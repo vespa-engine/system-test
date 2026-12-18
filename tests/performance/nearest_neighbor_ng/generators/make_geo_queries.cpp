@@ -55,7 +55,7 @@ void
 print_query(std::ostream& os, const std::string& tensor_field, bool approximate, int target_hits, int explore_hits,
             float lat, float lng, float radius, const FloatVector& vector)
 {
-    os << "/search/?yql=select%20*%20from%20sources%20*%20where%20";
+    os << "/search/?yql=select%20*%20where%20";
     print_nns(os, tensor_field, approximate, target_hits, explore_hits);
     os << "%20and%20geoLocation(latlng," << lat << "," << lng << "," << QUOT << radius << "+km" << QUOT << ")";
     os << ";&ranking.features.query(q_vec)=";

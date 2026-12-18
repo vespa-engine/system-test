@@ -8,7 +8,7 @@ class SortingRankFeatures < SearchTest
   # Component: Search
   # Feature: Query functionality
 
-  QUERY = 'select * from sources * where title contains "alpha"'
+  QUERY = 'select * where title contains "alpha"'
 
   def setup
     set_owner('arnej')

@@ -28,7 +28,7 @@ with open(tsv_file, 'r') as f_in:
             continue
 
         target_hits = 100
-        yql = 'select * from sources * where {targetHits:%s}nearestNeighbor(embedding,user)' % target_hits
+        yql = 'select * where {targetHits:%s}nearestNeighbor(embedding,user)' % target_hits
         params = { 'yql': yql,
                    'input.query(user)': str(embedding),
                    'presentation.summary': 'minimal',

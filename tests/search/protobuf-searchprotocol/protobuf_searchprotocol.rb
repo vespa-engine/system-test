@@ -53,7 +53,7 @@ class ProtobufSearchProtocolTest < IndexedOnlySearchTest
   end
 
   def fetch_hits(with_protobuf)
-    yql = "select+*+from+sources+*+where+f1+contains+%22word%22%20order%20by%20f3%20asc,%20f2%20desc%3B"
+    yql = "select+*+where+f1+contains+%22word%22%20order%20by%20f3%20asc,%20f2%20desc%3B"
     query = "yql=#{yql}#{request_params(with_protobuf)}"
     puts "query: #{query}"
 
@@ -66,7 +66,7 @@ class ProtobufSearchProtocolTest < IndexedOnlySearchTest
   end
 
   def fetch_grouped(with_protobuf)
-    yql = "select+*+from+sources+*+where+f1+contains+%22word%22+%7C+all(group(f3)+each(output(count(),sum(f2))))%3B"
+    yql = "select+*+where+f1+contains+%22word%22+%7C+all(group(f3)+each(output(count(),sum(f2))))%3B"
     query = "yql=#{yql}#{request_params(with_protobuf)}"
     puts "query: #{query}"
 

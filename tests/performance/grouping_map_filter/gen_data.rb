@@ -107,7 +107,7 @@ def query_url(field_type, key_type, value_type, pair_indexes)
   filter = pair_indexes.map do |pair_index|
     in_operator(field_type, key_type, value_type, pair_index % NUM_KEYS, pair_index / NUM_KEYS)
   end.join(" or ")
-  yql = "select * from sources * where true | " +
+  yql = "select * | " +
         "all(group(\"q\") filter(#{filter}) each(output(count())) as(foo))"
   "/search/?yql=#{URI.encode_www_form_component(yql)}&hits=0&ranking=unranked&timeout=10s"
 end

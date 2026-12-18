@@ -58,7 +58,7 @@ class IndexedTokensTest < IndexedStreamingSearchTest
 
 
   def my_query(query_field, query_term)
-    form = [['yql', "select * from sources * where #{query_field} contains '#{query_term}'"],
+    form = [['yql', "select * where #{query_field} contains '#{query_term}'"],
             ['summary', 'tokens']]
     query = URI.encode_www_form(form)
     result = search(query)

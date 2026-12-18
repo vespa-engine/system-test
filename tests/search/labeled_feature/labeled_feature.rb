@@ -569,7 +569,7 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
   def run_query(recall, ranking, rank_items: [], params: [])
     where = recall.map { |item| yql(item) }.join(' or ')
     where = "rank(#{where}, #{rank_items.map { |item| yql(item) }.join(', ')})" unless rank_items.empty?
-    query = "select * from sources * where #{where}"
+    query = "select * where #{where}"
     puts "Query (ranking #{ranking}): #{query}"
     result = search(URI.encode_www_form([['yql', query], ['ranking', ranking], ['hits', '10']] + params))
     assert_nil(result.errorlist, "Query returned errors: #{result.errorlist}")
@@ -589,7 +589,7 @@ class LabeledFeatureTest < IndexedStreamingSearchTest
   # element ids, is not that of DOCS. It is the order in the summary, which is recorded here for the model
   # (see map_entry_occurrences).
   def record_map_order
-    result = search(URI.encode_www_form([['yql', 'select * from sources * where true'], ['hits', '10']]))
+    result = search(URI.encode_www_form([['yql', 'select *'], ['hits', '10']]))
     assert_hitcount(result, DOCS.size)
     @map_order = result.hit.map do |hit|
       doc = doc_number(hit)

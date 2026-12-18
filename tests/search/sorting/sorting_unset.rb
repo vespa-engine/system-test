@@ -35,7 +35,7 @@ class SortingUnset < IndexedStreamingSearchTest
   end
 
   def check_sorted(sortspec, exp_ids)
-    yql = 'select * from sources * where sddocname contains "unset"'
+    yql = 'select * where sddocname contains "unset"'
     form = [['yql', yql],
             ['hits', '10']]
     form.push(['sortspec', sortspec]) unless sortspec.nil?

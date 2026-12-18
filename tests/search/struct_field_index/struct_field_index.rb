@@ -208,7 +208,7 @@ class StructFieldIndex < IndexedOnlySearchTest
 
   # Checks the summary field in summary 'matched' for the document with the given id, among the hits for 'where'.
   def assert_matched(id, where, field, exp_value)
-    yql = "select * from sources * where (#{where}) and id = #{id}"
+    yql = "select * where (#{where}) and id = #{id}"
     result = search({ 'yql' => yql, 'summary' => 'matched', 'hits' => '10' })
     children = result.json['root']['children'] || []
     assert_equal(1, children.size, "Unexpected hits for: #{yql}")
@@ -217,7 +217,7 @@ class StructFieldIndex < IndexedOnlySearchTest
 
   # Checks the elements of 'persons' matched in the only hit, as seen from ranking.
   def assert_matching_elements(where, exp_cells)
-    result = search({ 'yql' => "select * from sources * where #{where}", 'hits' => '10' })
+    result = search({ 'yql' => "select * where #{where}", 'hits' => '10' })
     children = result.json['root']['children'] || []
     assert_equal(1, children.size, "Unexpected hits for: #{where}")
     feature = children[0]['fields']['matchfeatures']['elementwise(matches(persons),x,double)']
@@ -333,7 +333,7 @@ class StructFieldIndex < IndexedOnlySearchTest
   end
 
   def assert_ids(where, expected_ids)
-    result = search({ 'yql' => "select * from sources * where #{where}", 'hits' => '10' })
+    result = search({ 'yql' => "select * where #{where}", 'hits' => '10' })
     children = result.json['root']['children'] || []
     ids = children.map { |hit| hit['fields']['id'] }.sort
     assert_equal(expected_ids, ids, "Unexpected hits for: #{where}")

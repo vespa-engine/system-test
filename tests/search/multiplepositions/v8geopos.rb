@@ -95,7 +95,7 @@ class Vespa8GeoPositions < IndexedStreamingSearchTest
     #vespa.adminserver.execute('vespa-logctl searchnode:features.distancefeature debug=on')
     #vespa.adminserver.execute('vespa-logctl searchnode:features.great_circle_distance_feature debug=on')
     feed_and_wait_for_docs('multiplepos2d', 4, :file => selfdir+'docs-mp.json')
-    preq = '/search/?yql=select+*+from+sources+*+where+'
+    preq = '/search/?yql=select+*+where+'
     check_q(preq + 'true%3B', 4, 'v8-nopos')
     check_mpos('pos.ll=63.4225N+10.3637E&pos.radius=15km', 2, 'v8-mp3')
     check_q(preq + 'geoLocation(ll,63.4,10.4,%22500+km%22)%3B', 2, 'v8-mp4')
@@ -109,7 +109,7 @@ class Vespa8GeoPositions < IndexedStreamingSearchTest
                sd(selfdir+'renderpos.sd'))
     start
     feed_and_wait_for_docs('renderpos', 4, :file => selfdir+'docs-render.json')
-    check_q('/search/?yql=select+*+from+sources+*+where+true%3B', 4, 'v8-render')
+    check_q('/search/?yql=select+*%3B', 4, 'v8-render')
   end
 
 

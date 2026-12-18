@@ -370,7 +370,7 @@ class BooleanSearchTest < IndexedOnlySearchTest
 
   def run_query_with_conjunction_of_two_different_predicate_fields()
     assert_summary_features_matches(
-      'select * from sources * where predicate(predicate_field, {"0x1":{"gender":"Female"}}, {}) '\
+      'select * where predicate(predicate_field, {"0x1":{"gender":"Female"}}, {}) '\
       'AND predicate(second_predicate, {"0x2":{"gender":"Female"}}, {})',
       {
         "subqueries(predicate_field).lsb" => 1,
@@ -383,7 +383,7 @@ class BooleanSearchTest < IndexedOnlySearchTest
 
   def run_query_with_conjunction_of_same_predicate_field()
     assert_summary_features_matches(
-      'select * from sources * where predicate(second_predicate, {"0x1":{"gender":"Female"}}, {}) '\
+      'select * where predicate(second_predicate, {"0x1":{"gender":"Female"}}, {}) '\
       'AND predicate(second_predicate, {"0x2":{"gender":"Female"}}, {})',
       {
         "subqueries(second_predicate).lsb" => 3,
@@ -542,7 +542,7 @@ class BooleanSearchTest < IndexedOnlySearchTest
 
 
   def get_query(field, attributes, range_attributes)
-    return "/search/?query=&nocache&yql=select * from sources * where "\
+    return "/search/?query=&nocache&yql=select * where "\
     "predicate(#{field}, #{attributes}, #{range_attributes})"
   end
 

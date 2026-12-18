@@ -36,7 +36,7 @@ class SparseTensorWandTest < IndexedStreamingSearchTest
   end
 
   def get_query(field, query_tensor, annotations = "")
-    yql = "select * from sources * where {label:\"stw\"#{annotations}}sparseTensorWand(#{field}, #{query_tensor})"
+    yql = "select * where {label:\"stw\"#{annotations}}sparseTensorWand(#{field}, #{query_tensor})"
     { 'yql' => yql,
       'ranking.features.query(q)' => QUERY_TENSOR,
       'ranking.features.query(qf)' => QUERY_TENSOR,

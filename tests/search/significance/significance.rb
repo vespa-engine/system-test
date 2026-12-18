@@ -107,7 +107,7 @@ class SignificanceTest < IndexedStreamingSearchTest
   end
 
   def verify_default_significance_for_simple_query
-    result = search({'yql' => 'select * from sources * where text contains "hello"', 'format' => 'json'}).json
+    result = search({'yql' => 'select * where text contains "hello"', 'format' => 'json'}).json
     puts "hello => #{result}"
     significance_value = result["root"]["children"][0]["fields"]["summaryfeatures"]["term(0).significance"]
     # "hello" { frequency: 3, count: 12 }
@@ -116,21 +116,21 @@ class SignificanceTest < IndexedStreamingSearchTest
   end
 
   def verify_default_significance_for_more_queries
-    result = search({'yql' => 'select * from sources * where text contains "world"', 'format' => 'json'}).json
+    result = search({'yql' => 'select * where text contains "world"', 'format' => 'json'}).json
     puts "world => #{result}"
     significance_value = result["root"]["children"][0]["fields"]["summaryfeatures"]["term(0).significance"]
     # "world" { frequency: 5, count: 12 }
     exp_significance = calculate_legacy_significance(5, 12)
     assert_approx(exp_significance, significance_value)
 
-    result = search({'yql' => 'select * from sources * where text contains "the"', 'format' => 'json'}).json
+    result = search({'yql' => 'select * where text contains "the"', 'format' => 'json'}).json
     puts "the => #{result}"
     significance_value = result["root"]["children"][0]["fields"]["summaryfeatures"]["term(0).significance"]
     # "the" { frequency: 11, count: 12 }
     exp_significance = calculate_legacy_significance(11, 12)
     assert_approx(exp_significance, significance_value)
 
-    result = search({'yql' => 'select * from sources * where text contains alternatives({"hello":1.0,"world":1.0})', 'format' => 'json'}).json
+    result = search({'yql' => 'select * where text contains alternatives({"hello":1.0,"world":1.0})', 'format' => 'json'}).json
     puts "hello world => #{result}"
     significance_value = result["root"]["children"][0]["fields"]["summaryfeatures"]["term(0).significance"]
     # will get results as for "world" { frequency: 5, count: 12 }
@@ -140,13 +140,13 @@ class SignificanceTest < IndexedStreamingSearchTest
 
 
   def verify_significance_for_and_query
-    result = search({'yql' => 'select * from sources * where text contains "hello" and text contains "world"', 'format' => 'json'}).json
+    result = search({'yql' => 'select * where text contains "hello" and text contains "world"', 'format' => 'json'}).json
     significance_value = result["root"]["children"][0]["fields"]["summaryfeatures"]["term(0).significance"]
     # "hello" { frequency: 3, count: 16 }
     exp_significance = calculate_legacy_significance(3, 16)
     assert_approx(exp_significance, significance_value)
 
-    result = search({'yql' => 'select * from sources * where text contains "hei" and text contains "verden"', 'format' => 'json'}).json
+    result = search({'yql' => 'select * where text contains "hei" and text contains "verden"', 'format' => 'json'}).json
 
     significance_value = result["root"]["children"][0]["fields"]["summaryfeatures"]["term(0).significance"]
     # "hei" { frequency: 1, count: 16 }

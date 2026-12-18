@@ -164,17 +164,17 @@ class Bolding < IndexedStreamingSearchTest
     feed(:file => selfdir + "doc.json")
     exp_title_field = "Best of <hi>Metallica</hi>"
 
-    result = search("?query=select+*+from+sources+*+where+title+contains+'Metallica'%3B&type=yql")
+    result = search("?query=select+*+where+title+contains+'Metallica'%3B&type=yql")
     assert_equal(exp_title_field, result.hit[0].field['title'])
-    result = search("?query=select+*+from+sources+*+where+title+contains+'Metallica' and weightedSet(year,{'2001':1})%3B&type=yql")
+    result = search("?query=select+*+where+title+contains+'Metallica' and weightedSet(year,{'2001':1})%3B&type=yql")
     assert_equal(exp_title_field, result.hit[0].field['title'])
-    result = search("?query=select+*+from+sources+*+where+title+contains+'Metallica'and+artist+matches+'metallica'%3B&type=yql")
+    result = search("?query=select+*+where+title+contains+'Metallica'and+artist+matches+'metallica'%3B&type=yql")
     assert_equal(exp_title_field, result.hit[0].field['title'])
     # would work even before:
-    result = search("?yql=select * from sources * where (title contains 'Metallica') or ((year = 2001) and (sddocname contains 'foo'))")
+    result = search("?yql=select * where (title contains 'Metallica') or ((year = 2001) and (sddocname contains 'foo'))")
     assert_equal(exp_title_field, result.hit[0].field['title'])
     # would trigger rewrite to empty OR with core dump:
-    result = search("?yql=select * from sources * where (title contains 'Metallica') or ((year = 2001) and (sddocname contains 'foo' or sddocname contains 'bar'))&tracelevel=2")
+    result = search("?yql=select * where (title contains 'Metallica') or ((year = 2001) and (sddocname contains 'foo' or sddocname contains 'bar'))&tracelevel=2")
     pretty = JSON.pretty_generate(result.json)
     puts("result = #{pretty}")
     assert_equal(exp_title_field, result.hit[0].field['title'])

@@ -59,19 +59,19 @@ class AnnTimeout < IndexedOnlySearchTest
     feed_and_wait("test", NUM_DOCUMENTS, NUM_DIMENSIONS)
 
     query_one = {
-      'yql' => 'select * from sources * where ({targetHits:100}nearestNeighbor(tensor_field, q_v1))',
+      'yql' => 'select * where ({targetHits:100}nearestNeighbor(tensor_field, q_v1))',
       'input.query(q_v1)' => "#{[0.0] * NUM_DIMENSIONS}"
     }
 
     query_two = {
-      'yql' => 'select * from sources * where ({targetHits:100}nearestNeighbor(tensor_field, q_v1)) '\
+      'yql' => 'select * where ({targetHits:100}nearestNeighbor(tensor_field, q_v1)) '\
                                               'OR ({targetHits:500}nearestNeighbor(tensor_field, q_v2))',
       'input.query(q_v1)' => "#{[0.0] * NUM_DIMENSIONS}",
       'input.query(q_v2)' => "#{[50.0] * NUM_DIMENSIONS}"
     }
 
     query_three = {
-      'yql' => 'select * from sources * where ({targetHits:100}nearestNeighbor(tensor_field, q_v1)) '\
+      'yql' => 'select * where ({targetHits:100}nearestNeighbor(tensor_field, q_v1)) '\
                                               'OR ({targetHits:500}nearestNeighbor(tensor_field, q_v2)) '\
                                               'OR ({targetHits:1000}nearestNeighbor(tensor_field, q_v3))',
       'input.query(q_v1)' => "#{[0.0] * NUM_DIMENSIONS}",

@@ -30,7 +30,7 @@ class MatchingPhase < IndexedOnlySearchTest
                     'text contains ({significance:0.3, weight:300}"three")',
                     'text contains ({significance:0.5, weight:500}"four")',
                     'text contains ({significance:0.4, weight:400}"five")' ];
-    result = search({ 'yql' => 'select * from sources * where ({' + target_hits_parameter + ': ' + target_hits.to_s + '}weakAnd(' + wand_terms.join(', ') + '))',
+    result = search({ 'yql' => 'select * where ({' + target_hits_parameter + ': ' + target_hits.to_s + '}weakAnd(' + wand_terms.join(', ') + '))',
                     'ranking' => 'weakand'})
     if target_hits == 1
       # First update of scores heap threshold is after 4 documents.
@@ -73,7 +73,7 @@ class MatchingPhase < IndexedOnlySearchTest
   end
 
   def run_nns_query(target_hits_parameter, target_hits)
-    result = search({ 'yql' => 'select * from sources * where ({' + target_hits_parameter + ': ' + target_hits.to_s + ', minTargetHits:1, label: "nns"}nearestNeighbor(pos, query_pos))',
+    result = search({ 'yql' => 'select * where ({' + target_hits_parameter + ': ' + target_hits.to_s + ', minTargetHits:1, label: "nns"}nearestNeighbor(pos, query_pos))',
                       'input.query(query_pos)' => '[0.0,0.0]',
                       'ranking' => 'nns'})
     if target_hits == 1

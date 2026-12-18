@@ -151,29 +151,29 @@ class MapSearchPerfTest < PerformanceTest
     case query_type
     when :range
       # Match documents where the entry with key 'key' has its value within [qval-10, qval+10].
-      "select * from sources * where #{field} contains sameElement(key contains \"#{key}\", range(value, #{qval-10}, #{qval+10}))"
+      "select * where #{field} contains sameElement(key contains \"#{key}\", range(value, #{qval-10}, #{qval+10}))"
     when :fast_range
-      "select * from sources * where #{field}.fast_lookup contains mapMatch(key contains \"#{key}\", range(value, #{qval-10}, #{qval+10}))"
+      "select * where #{field}.fast_lookup contains mapMatch(key contains \"#{key}\", range(value, #{qval-10}, #{qval+10}))"
     when :same_element
       # Match documents where the entry with key 'key' has value 'qval'.
-      "select * from sources * where #{field} contains sameElement(key contains \"#{key}\", value = #{qval})"
+      "select * where #{field} contains sameElement(key contains \"#{key}\", value = #{qval})"
     when :fast_same_element
-      "select * from sources * where #{field}.fast_lookup contains mapMatch(key contains \"#{key}\", value = #{qval})"
+      "select * where #{field}.fast_lookup contains mapMatch(key contains \"#{key}\", value = #{qval})"
     when :large_range
       case qval
       when 256
-        "select * from sources * where #{field} contains sameElement(key contains \"#{key}\", range(value, 768, 1023))"
+        "select * where #{field} contains sameElement(key contains \"#{key}\", range(value, 768, 1023))"
       when 512
-        "select * from sources * where #{field} contains sameElement(key contains \"#{key}\", range(value, 768, 1279))"
+        "select * where #{field} contains sameElement(key contains \"#{key}\", range(value, 768, 1279))"
       else
         raise "Unhandled value #{qval} for query type: #{query_type}"
       end
     when :fast_large_range
       case qval
       when 256
-        "select * from sources * where #{field}.fast_lookup contains mapMatch(key contains \"#{key}\", range(value, 768, 1023))"
+        "select * where #{field}.fast_lookup contains mapMatch(key contains \"#{key}\", range(value, 768, 1023))"
       when 512
-        "select * from sources * where #{field}.fast_lookup contains mapMatch(key contains \"#{key}\", range(value, 768, 1279))"
+        "select * where #{field}.fast_lookup contains mapMatch(key contains \"#{key}\", range(value, 768, 1279))"
       else
         raise "Unhandled value #{qval} for query type: #{query_type}"
       end
@@ -228,7 +228,7 @@ class MapSearchPerfTest < PerformanceTest
 
   def key_query(field, key)
     "/search/?" + URI.encode_www_form(
-      "yql" => "select * from sources * where #{field}.key contains \"#{key}\"",
+      "yql" => "select * where #{field}.key contains \"#{key}\"",
       "hits" => "0")
   end
 

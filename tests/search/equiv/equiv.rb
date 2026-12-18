@@ -20,7 +20,7 @@ class Equiv < IndexedStreamingSearchTest
     numdocs = `grep -c "\"id\":" #{selfdir + "docs.json"}`.to_i
     feed_and_wait_for_docs("test", numdocs, :file => selfdir + "docs.json")
 
-    result = search({'yql' => 'select * from sources * where (body contains "a" AND range(id, 10, 19));', 'equivtrigger' => 'a', 'tracelevel' => '2'})
+    result = search({'yql' => 'select * where (body contains "a" AND range(id, 10, 19));', 'equivtrigger' => 'a', 'tracelevel' => '2'})
     #puts "==> TRIGGER TEST ==>"
     #puts result.xml.to_s
     #puts "<== TRIGGER TEST <=="
@@ -39,21 +39,21 @@ class Equiv < IndexedStreamingSearchTest
     puts "==== ==== ==== ==== ==== ==== ==== ==== ==== ===="
     puts "basic test with different items inside EQUIV"
     # check that equiv works with term/int/phrase and returns appropriate amounts of hits
-    result = search({'yql' => 'select * from sources * where (body contains equiv("a", "5", phrase("x", "y")) AND range(id, 10, 19));'})
+    result = search({'yql' => 'select * where (body contains equiv("a", "5", phrase("x", "y")) AND range(id, 10, 19));'})
     puts result.to_s
     assert_equal(3, result.hit.size)
 
     puts "==== ==== ==== ==== ==== ==== ==== ==== ==== ===="
     puts "test for attribute term items inside EQUIV"
     # check that equiv works with attribute and returns appropriate amount of hits
-    result = search({'yql' => 'select * from sources * where tag contains equiv("foo", "bar");'})
+    result = search({'yql' => 'select * where tag contains equiv("foo", "bar");'})
     puts result.to_s
     assert_equal(3, result.hit.size)
 
     puts "==== ==== ==== ==== ==== ==== ==== ==== ==== ===="
     puts "test for rank parity inside EQUIV"
     # check that 'a EQUIV b' ranks 'a a', 'a b' and 'b b' the same.
-    result = search({'yql' => 'select * from sources * where (body contains equiv("a", "b") AND range(id, 0, 9));'})
+    result = search({'yql' => 'select * where (body contains equiv("a", "b") AND range(id, 0, 9));'})
     puts result.to_s
     assert_equal(3, result.hit.size)
     assert_equal(result.hit[0].field["relevancy"].to_f, result.hit[1].field["relevancy"].to_f)
@@ -61,14 +61,14 @@ class Equiv < IndexedStreamingSearchTest
 
     puts "==== ==== ==== ==== ==== ==== ==== ==== ==== ===="
     puts "test that OR is different"
-    result = search({'yql' => 'select * from sources * where ((body contains "a" OR body contains "b") AND range(id, 0, 9));'})
+    result = search({'yql' => 'select * where ((body contains "a" OR body contains "b") AND range(id, 0, 9));'})
     puts result.to_s
     assert_equal(3, result.hit.size)
 
     puts "==== ==== ==== ==== ==== ==== ==== ==== ==== ===="
     puts "test for completeness"
     # check that equiv is handled as a single unit in terms of ranking
-    result = search({'yql' => 'select * from sources * where body contains equiv("foo", "notfoo");'})
+    result = search({'yql' => 'select * where body contains equiv("foo", "notfoo");'})
     puts result.to_s
     assert_equal(1, result.hit.size)
     exp = { "fieldMatch(body).fieldCompleteness" => 1,
@@ -79,7 +79,7 @@ class Equiv < IndexedStreamingSearchTest
     unless is_streaming
       puts "==== ==== ==== ==== ==== ==== ==== ==== ==== ===="
       puts "test that EQUIV and multiple alternatives can be combined"
-      result = search({'yql' => 'select * from sources * where bodymultiple contains equiv("cars", "vehicles");'})
+      result = search({'yql' => 'select * where bodymultiple contains equiv("cars", "vehicles");'})
       puts result.to_s
       assert_equal(1, result.hit.size)
     end
@@ -87,7 +87,7 @@ class Equiv < IndexedStreamingSearchTest
     puts "==== ==== ==== ==== ==== ==== ==== ==== ==== ===="
     puts "test for phrase size"
     # check that phrase matches act as if they have size 1 (known weakness)
-    result = search({'yql' => 'select * from sources * where body contains equiv(phrase("bar", "baz"), "notbar", "notbaz");'})
+    result = search({'yql' => 'select * where body contains equiv(phrase("bar", "baz"), "notbar", "notbaz");'})
     puts result.to_s
     assert_equal(1, result.hit.size)
     exp = { "fieldMatch(body).fieldCompleteness" => 0.5,
@@ -100,7 +100,7 @@ class Equiv < IndexedStreamingSearchTest
     # check that occurrences are merged for matches across equiv subtrees
     # body content: t0 t1 t2 t1 t3 t2 t4 t3 t5
 
-    result = search({'yql' => 'select * from sources * where body contains equiv("t1", "t2", "t3");'})
+    result = search({'yql' => 'select * where body contains equiv("t1", "t2", "t3");'})
     puts result.to_s
     assert_equal(1, result.hit.size)
     exp = { "queryTermCount" => 1,
@@ -115,7 +115,7 @@ class Equiv < IndexedStreamingSearchTest
     # and that duplicates are removed
     # body content: t0 t1 t2 t1 t3 t2 t4 t3 t5
 
-    result = search({'yql' => 'select * from sources * where body contains equiv("t1", "t2", "t3", "t2", "t1", phrase("t1", "t2"));'})
+    result = search({'yql' => 'select * where body contains equiv("t1", "t2", "t3", "t2", "t1", phrase("t1", "t2"));'})
     puts result.to_s
     assert_equal(1, result.hit.size)
     exp = { "queryTermCount" => 1,
@@ -131,23 +131,23 @@ class Equiv < IndexedStreamingSearchTest
 
     epsilon = 1e-6
 
-    result = search({'yql' => 'select * from sources * where (body contains "never" OR body contains equiv("a", "onlyonce"));', 'recall' => '+body:onlyonce'})
+    result = search({'yql' => 'select * where (body contains "never" OR body contains equiv("a", "onlyonce"));', 'recall' => '+body:onlyonce'})
     puts result.to_s
     assert_equal(1, result.hit.size)
     rel_a1 = result.hit[0].field["relevancy"].to_f
 
-    result = search({'yql' => 'select * from sources * where (body contains "never" OR body contains equiv("onlyonce", "a"));', 'recall' => '+body:onlyonce'})
+    result = search({'yql' => 'select * where (body contains "never" OR body contains equiv("onlyonce", "a"));', 'recall' => '+body:onlyonce'})
     puts result.to_s
     assert_equal(1, result.hit.size)
     rel_a2 = result.hit[0].field["relevancy"].to_f
     assert_approx(rel_a1, rel_a2, epsilon, "different order inside EQUIV should give same relevancy")
 
-    result = search({'yql' => 'select * from sources * where (body contains "never" OR body contains equiv("b", "onlyonce"));', 'recall' => '+body:onlyonce'})
+    result = search({'yql' => 'select * where (body contains "never" OR body contains equiv("b", "onlyonce"));', 'recall' => '+body:onlyonce'})
     puts result.to_s
     assert_equal(1, result.hit.size)
     rel_b1 = result.hit[0].field["relevancy"].to_f
 
-    result = search({'yql' => 'select * from sources * where (body contains "never" OR body contains equiv("onlyonce", "b"));', 'recall' => '+body:onlyonce'})
+    result = search({'yql' => 'select * where (body contains "never" OR body contains equiv("onlyonce", "b"));', 'recall' => '+body:onlyonce'})
     puts result.to_s
     assert_equal(1, result.hit.size)
     rel_b2 = result.hit[0].field["relevancy"].to_f

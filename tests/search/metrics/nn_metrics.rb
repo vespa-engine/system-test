@@ -315,7 +315,7 @@ class NNSMatchingMetrics < IndexedOnlySearchTest
     query_cache = args[:query_cache] || false
     approximate = args[:approximate] || "true"
     trace = args[:trace]
-    result = "yql=select * from sources * where {targetHits:#{target_hits},approximate:#{approximate}}nearestNeighbor(pos,qpos)"
+    result = "yql=select * where {targetHits:#{target_hits},approximate:#{approximate}}nearestNeighbor(pos,qpos)"
     result += " and tags contains '#{tag}'" if tag
     result += "&ranking.features.query(qpos)=[#{qpos},30]"
     result += "&ranking.profile=#{ranking}"

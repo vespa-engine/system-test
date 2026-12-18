@@ -90,14 +90,14 @@ class InOperatorPerfTest < PerformanceTest
       filter = " and filter = #{filter_hits_ratio}"
     end
     field_name = "v_#{tokens_in_op}"
-    "/search/?" + URI.encode_www_form("yql" => "select * from sources * where #{not_in ? '!' : ''}(#{field_name} in (#{lower}))#{filter}",
+    "/search/?" + URI.encode_www_form("yql" => "select * where #{not_in ? '!' : ''}(#{field_name} in (#{lower}))#{filter}",
                                       "inbuilder.lower" => lower + 1,
                                       "inbuilder.upper" => upper,
                                       "hits" => "0")
   end
 
   def get_filter_query(filter_hits_ratio)
-    URI.encode_www_form("yql" => "select * from sources * where filter = #{filter_hits_ratio}",
+    URI.encode_www_form("yql" => "select * where filter = #{filter_hits_ratio}",
                                  "hits" => "0")
   end
 

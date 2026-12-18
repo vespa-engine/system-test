@@ -178,14 +178,14 @@ class ArrayOfBool < IndexedStreamingSearchTest
   def assert_summary_field(title, field, expected)
     expected = nil if expected.is_a?(Array) && expected.empty?
     expected = nil if expected.is_a?(Hash) && expected.empty?
-    result = search({"yql" => "select * from sources * where title contains '#{title}'"})
+    result = search({"yql" => "select * where title contains '#{title}'"})
     assert_equal(1, result.hitcount)
     assert_equal(expected, result.hit[0].field[field])
   end
 
   def assert_map_ranking_flags(search_title, flag_name, key_name, expected_title)
     flags = make_flags(expected_title) || []
-    result = search({"yql" => "select * from sources * where title contains '#{search_title}'"})
+    result = search({"yql" => "select * where title contains '#{search_title}'"})
     assert_equal(1, result.hitcount)
     sf = result.hit[0].field['summaryfeatures']
     expected = {
@@ -205,7 +205,7 @@ class ArrayOfBool < IndexedStreamingSearchTest
   end
 
   def assert_ranking_flags(title, expected)
-    result = search({"yql" => "select * from sources * where title contains '#{title}'"})
+    result = search({"yql" => "select * where title contains '#{title}'"})
     assert_equal(1, result.hitcount)
     assert_features(expected, result.hit[0].field['summaryfeatures'])
   end

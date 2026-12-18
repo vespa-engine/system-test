@@ -77,7 +77,7 @@ class SortFeaturesPerfTest < PerformanceTest
   end
 
   def yql(hit_percentage)
-    "select * from sources * where bucket < #{hit_percentage}"
+    "select * where bucket < #{hit_percentage}"
   end
 
   def query_params(hit_percentage, variant)

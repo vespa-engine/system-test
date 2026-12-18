@@ -18,9 +18,9 @@ class ExactMatchStreaming < StreamingSearchTest
     s = '&streaming.selection=true&type=all'
     feed_and_wait_for_docs("exactmatch"+s, 2, :file => "#{selfdir}/feed.json")
     assert_hitcount('query=field1:%22Motors%40York%22'+s, 1)
-    assert_hitcount('yql=select+*+from+sources+*+where+[{"defaultIndex":"field1"}]userInput("Motors@York")%3b'+s, 1)
-    assert_hitcount('yql=select+*+from+sources+*+where+[{"defaultIndex":"field1","grammar":"raw"}]userInput("Motors@York")%3b'+s, 0)
-    assert_hitcount('yql=select+*+from+sources+*+where+[{"defaultIndex":"field1","grammar":"raw"}]userInput("Motors@York@US")%3b'+s, 1)
+    assert_hitcount('yql=select+*+where+[{"defaultIndex":"field1"}]userInput("Motors@York")%3b'+s, 1)
+    assert_hitcount('yql=select+*+where+[{"defaultIndex":"field1","grammar":"raw"}]userInput("Motors@York")%3b'+s, 0)
+    assert_hitcount('yql=select+*+where+[{"defaultIndex":"field1","grammar":"raw"}]userInput("Motors@York@US")%3b'+s, 1)
     assert_hitcount('query=field1:%22Motors%40York%22&searchChain=exactmatchchain'+s, 0)
     assert_hitcount('query=field1:%22Motors%40York%40US%22&searchChain=exactmatchchain'+s, 1)
     assert_hitcount('query=exactfield:hytter'+s, 0)

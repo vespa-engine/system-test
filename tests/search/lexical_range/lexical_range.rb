@@ -203,7 +203,7 @@ class LexicalRangeSearch < IndexedStreamingSearchTest
 
     from_str = from.nil? ? "-Infinity" : "\"#{from}\""
     to_str = to.nil? ? "Infinity" : "\"#{to}\""
-    {"yql" => "select * from sources * where (#{annotation_string}range(#{field_name}, #{from_str}, #{to_str})) order by id asc", "hits" => 100}
+    {"yql" => "select * where (#{annotation_string}range(#{field_name}, #{from_str}, #{to_str})) order by id asc", "hits" => 100}
   end
 
   def get_select_query(annotations, field_name, from, to)
@@ -485,7 +485,7 @@ class LexicalRangeSearch < IndexedStreamingSearchTest
       puts "Checking ranking for field '#{field_name}'"
 
       # Range matches document 2, but query matches document 1 and 2
-      query = {"yql" => "select * from sources * where true or range(#{field_name}, \"#{to_hex(2)}\", \"#{to_hex(2)}\") order by id asc",
+      query = {"yql" => "select * where true or range(#{field_name}, \"#{to_hex(2)}\", \"#{to_hex(2)}\") order by id asc",
                "ranking" => "my-rank-profile"}
       puts "Query: #{query}"
       result = search(query)
