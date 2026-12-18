@@ -40,7 +40,7 @@ schema doc {
     }
 
     function unpacked() {
-      expression: unpack_bits(attribute(binary_embedding))
+      unpack_bits(attribute(binary_embedding))
     }
 
     second-phase {

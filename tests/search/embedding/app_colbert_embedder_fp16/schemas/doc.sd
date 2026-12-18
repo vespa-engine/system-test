@@ -27,31 +27,27 @@ schema doc {
     }
 
     function maxSimBFloat() {
-      expression {
-         sum(
-            reduce(
-                sum(
-                    query(qt) * cell_cast(attribute(embedding_bfloat),float), x
-                 ),
-                 max, dt
-            ),
-            qt
-          )
-      }
+      sum(
+         reduce(
+             sum(
+                 query(qt) * cell_cast(attribute(embedding_bfloat),float), x
+              ),
+              max, dt
+         ),
+         qt
+       )
     }
 
     function maxSimFloat() {
-      expression {
-         sum(
-            reduce(
-                sum(
-                    query(qt) * attribute(embedding_float), x
-                 ),
-                 max, dt
-            ),
-            qt
-          )
-      }
+      sum(
+         reduce(
+             sum(
+                 query(qt) * attribute(embedding_float), x
+              ),
+              max, dt
+         ),
+         qt
+       )
     }
 
     first-phase {

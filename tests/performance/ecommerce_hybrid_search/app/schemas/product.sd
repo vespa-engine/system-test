@@ -59,7 +59,7 @@ schema product {
   rank-profile bm25 {
     # This best matches the 'best_fields' (default) scoring in 'multi_match' ES queries.
     function best_bm25() {
-      expression: max(bm25(title), bm25(description))
+      max(bm25(title), bm25(description))
     }
     first-phase {
       expression: best_bm25

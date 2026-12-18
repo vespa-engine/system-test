@@ -18,13 +18,13 @@ schema test {
     summary-features: output_indexed_tensor output_mapped_tensor output_mixed_tensor
 
     function output_indexed_tensor() {
-      expression: attribute(indexed_tensor)
+      attribute(indexed_tensor)
     }
     function output_mapped_tensor() {
-      expression: attribute(mapped_tensor)
+      attribute(mapped_tensor)
     }
     function output_mixed_tensor() {
-      expression: attribute(mixed_tensor)
+      attribute(mixed_tensor)
     }
 
   }

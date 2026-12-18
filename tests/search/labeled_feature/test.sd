@@ -125,16 +125,16 @@ schema test {
       elementwise(bm25(contenta),x,float).averageElementLength: 4.0
     }
     function labeled_elementwise_content() {
-      expression: reduce(labeled(bm25, field: content, elements: x, label: l), sum, l)
+      reduce(labeled(bm25, field: content, elements: x, label: l), sum, l)
     }
     function labeled_elementwise_contenta() {
-      expression: reduce(labeled(bm25, field: contenta, elements: x, label: l), sum, l)
+      reduce(labeled(bm25, field: contenta, elements: x, label: l), sum, l)
     }
     function labeled_elementwise_matches_persons() {
-      expression: reduce(labeled(item, field: persons, elements: x, label: l), max, l)
+      reduce(labeled(item, field: persons, elements: x, label: l), max, l)
     }
     function labeled_elementwise_matches_attributes() {
-      expression: reduce(labeled(item, field: attributes, elements: x, label: l), max, l)
+      reduce(labeled(item, field: attributes, elements: x, label: l), max, l)
     }
     first-phase {
       expression: reduce(labeled(bm25, label: l), sum)
@@ -208,7 +208,7 @@ schema test {
       bm25(contenta).averageFieldLength: 8.0
     }
     function clause_scores() {
-      expression: reduce(labeled(bm25, label.1: clause, label.2: variant), sum, variant)
+      reduce(labeled(bm25, label.1: clause, label.2: variant), sum, variant)
     }
     first-phase {
       expression: sum(clause_scores * query(clause_weight))

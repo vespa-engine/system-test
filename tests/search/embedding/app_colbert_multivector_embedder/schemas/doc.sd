@@ -23,17 +23,15 @@ schema doc {
         }
 
         function maxSim() {
-            expression {
-                sum(
-                    reduce(
-                        sum(
-                            query(qt) * attribute(embedding) , x
-                        ),
-                        max, dt
+            sum(
+                reduce(
+                    sum(
+                        query(qt) * attribute(embedding) , x
                     ),
-                    qt
-                )
-            }
+                    max, dt
+                ),
+                qt
+            )
         }
         first-phase {
             expression:nativeRank(text)

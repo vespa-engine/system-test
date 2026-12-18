@@ -27,13 +27,13 @@ schema test {
       query(qpos_float) tensor<float>(x[2])
     }
     function euclidean_distance_qpos_double() {
-      expression: sqrt(sum(join(query(qpos_double), attribute(pos), f(x,y)((x-y)*(x-y)))))
+      sqrt(sum(join(query(qpos_double), attribute(pos), f(x,y)((x-y)*(x-y)))))
     }
     function euclidean_distance_qpos_float() {
-      expression: sqrt(sum(join(query(qpos_float), attribute(pos), f(x,y)((x-y)*(x-y)))))
+      sqrt(sum(join(query(qpos_float), attribute(pos), f(x,y)((x-y)*(x-y)))))
     }
     function label_value() {
-      expression: sum(tensor(a{},b{}):{{a:"0",b:"10"}:100,{a:"1",b:"11"}:101,{a:"2",b:"12"}:102}*closest(pos))
+      sum(tensor(a{},b{}):{{a:"0",b:"10"}:100,{a:"1",b:"11"}:101,{a:"2",b:"12"}:102}*closest(pos))
     }
     first-phase {
       expression: 15 - distance(label,nns)

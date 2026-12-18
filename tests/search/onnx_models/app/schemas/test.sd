@@ -55,7 +55,7 @@ schema test {
         }
 
         function fn_first_phase() {
-            expression: sum(onnx(multiply_add).multiply_add_output - fn_query_vec)
+            sum(onnx(multiply_add).multiply_add_output - fn_query_vec)
         }
 
         first-phase {
@@ -63,7 +63,7 @@ schema test {
         }
 
         function fn_query_vec() {
-            expression: query(query_vec)
+            query(query_vec)
         }
 
         summary-features {

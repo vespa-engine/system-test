@@ -45,7 +45,7 @@ schema unstable {
       rank-score-drop-limit: 1.0
     }
     function output_tensor() {
-      expression: attribute(mybytes)
+      attribute(mybytes)
     }
     summary-features: output_tensor
   }
@@ -57,7 +57,7 @@ schema unstable {
       rank-score-drop-limit: 1.0
     }
     function output_tensor() {
-      expression: attribute(myshorts)
+      attribute(myshorts)
     }
     summary-features: output_tensor
   }

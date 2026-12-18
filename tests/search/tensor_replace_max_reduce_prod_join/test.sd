@@ -29,7 +29,7 @@ schema test {
 
     rank-profile longarray {
         function longarray_expr() {
-            expression: reduce( tensorFromLabels(attribute(longarray), x) * tensorFromWeightedSet(query(weights), x), max)
+            reduce( tensorFromLabels(attribute(longarray), x) * tensorFromWeightedSet(query(weights), x), max)
         }
         first-phase {
             expression: longarray_expr / 10000
@@ -38,7 +38,7 @@ schema test {
 
     rank-profile intarray {
         function intarray_expr() {
-            expression: reduce( tensorFromLabels(attribute(intarray), x) * tensorFromWeightedSet(query(weights), x), max)
+            reduce( tensorFromLabels(attribute(intarray), x) * tensorFromWeightedSet(query(weights), x), max)
         }
         first-phase {
             expression: intarray_expr / 10000
@@ -47,7 +47,7 @@ schema test {
 
     rank-profile argument_reorder {
         function argument_reorder_expr() {
-            expression: reduce(tensorFromWeightedSet(query(weights), x) * tensorFromLabels(attribute(longarray),x), max)
+            reduce(tensorFromWeightedSet(query(weights), x) * tensorFromLabels(attribute(longarray),x), max)
         }
         first-phase {
             expression: argument_reorder_expr / 10000
@@ -56,7 +56,7 @@ schema test {
 
     rank-profile div {
         function div_expr() {
-            expression: reduce( tensorFromLabels(attribute(longarray), x) * tensorFromWeightedSet(query(weights), x), max) / 10000
+            reduce( tensorFromLabels(attribute(longarray), x) * tensorFromWeightedSet(query(weights), x), max) / 10000
         }
         first-phase {
             expression: div_expr
@@ -65,7 +65,7 @@ schema test {
 
     rank-profile long {
         function long_expr() {
-            expression: reduce( tensorFromLabels(attribute(long), x) * tensorFromWeightedSet(query(weights), x), max)
+            reduce( tensorFromLabels(attribute(long), x) * tensorFromWeightedSet(query(weights), x), max)
         }
         first-phase {
             expression: long_expr / 10000
@@ -74,7 +74,7 @@ schema test {
 
     rank-profile stringarray {
         function stringarray_expr() {
-            expression: reduce( tensorFromLabels(attribute(stringarray), x) * tensorFromWeightedSet(query(weights), x), max)
+            reduce( tensorFromLabels(attribute(stringarray), x) * tensorFromWeightedSet(query(weights), x), max)
         }
         first-phase {
             expression: stringarray_expr / 10000
@@ -83,7 +83,7 @@ schema test {
 
     rank-profile parentarray {
         function parentarray_expr() {
-            expression: reduce( tensorFromLabels(attribute(parent_array), x) * tensorFromWeightedSet(query(weights), x), max)
+            reduce( tensorFromLabels(attribute(parent_array), x) * tensorFromWeightedSet(query(weights), x), max)
         }
         first-phase {
             expression: parentarray_expr / 10000
@@ -92,7 +92,7 @@ schema test {
 
     rank-profile fs_longarray {
         function fs_longarray_expr() {
-            expression: reduce( tensorFromLabels(attribute(fs_longarray), x) * tensorFromWeightedSet(query(weights), x), max)
+            reduce( tensorFromLabels(attribute(fs_longarray), x) * tensorFromWeightedSet(query(weights), x), max)
         }
         first-phase {
             expression: fs_longarray_expr / 10000

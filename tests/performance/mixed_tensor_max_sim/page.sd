@@ -17,17 +17,15 @@ schema page {
             query(qt) tensor<float>(querytoken{}, v[128])             
         }
         function max_sim() {
-            expression {    
-                sum(
-                    reduce(
-                        sum(
-                            query(qt) * cell_cast(attribute(embedding),float), v
-                        ),
-                        max, patch
+            sum(
+                reduce(
+                    sum(
+                        query(qt) * cell_cast(attribute(embedding),float), v
                     ),
-                    querytoken
-                )    
-            }
+                    max, patch
+                ),
+                querytoken
+            )
         }
         first-phase {
             expression {
@@ -41,17 +39,15 @@ schema page {
             query(qt) tensor<float>(querytoken{}, v[128])             
         }
         function max_sim() {
-            expression {    
-                sum(
-                    reduce(
-                        sum(
-                            query(qt) * cell_cast(attribute(embedding),float), v
-                        ),
-                        max, patch
+            sum(
+                reduce(
+                    sum(
+                        query(qt) * cell_cast(attribute(embedding),float), v
                     ),
-                    querytoken
-                )    
-            }
+                    max, patch
+                ),
+                querytoken
+            )
         }
         first-phase {
             expression: random
@@ -70,17 +66,15 @@ schema page {
             query(qt) tensor<float>(querytoken{}, v[128])             
         }
         function max_sim() {
-            expression {    
-                sum(
-                    reduce(
-                        sum(
-                            query(qt) * unpack_bits(attribute(binary_embedding)), v
-                        ),
-                        max, patch
+            sum(
+                reduce(
+                    sum(
+                        query(qt) * unpack_bits(attribute(binary_embedding)), v
                     ),
-                    querytoken
-                )    
-            }
+                    max, patch
+                ),
+                querytoken
+            )
         }
         first-phase {
             expression {
@@ -95,17 +89,15 @@ schema page {
         
         }
         function max_sim() {
-            expression {
-                sum(
-                    reduce(
-                        1/(1 + sum(
-                            hamming(query(qt), attribute(binary_embedding)) ,v)
-                        ),
-                        max, patch
+            sum(
+                reduce(
+                    1/(1 + sum(
+                        hamming(query(qt), attribute(binary_embedding)) ,v)
                     ),
-                    querytoken
-                )    
-            }    
+                    max, patch
+                ),
+                querytoken
+            )    
         }
         first-phase {
             expression {

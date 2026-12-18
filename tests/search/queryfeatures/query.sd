@@ -25,7 +25,7 @@ schema query {
       query(bar) tensor<float>(x[3]):[1,2,3]
     }
     function mysum() {
-      expression: sum(query(bar))
+      sum(query(bar))
     }
     summary-features {
       rankingExpression(mysum)

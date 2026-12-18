@@ -40,28 +40,26 @@ schema test {
 
     # trivial wrapper around a single attribute
     function price_attr() {
-      expression: attribute(price)
+      attribute(price)
     }
     # a few attributes and arithmetic
     function final_price() {
-      expression: attribute(price) * (1.0 - attribute(discount))
+      attribute(price) * (1.0 - attribute(discount))
     }
     # a more expensive expression using several attributes and functions
     function complex_score() {
-      expression {
-        log(1.0 + attribute(popularity)) * attribute(rating) /
-          (1.0 + max(0, 2025 - attribute(year)) / 10.0) +
-        if (attribute(discount) > 0.275, 5.0, 0.0) +
-        sqrt(attribute(price)) / 10.0
-      }
+      log(1.0 + attribute(popularity)) * attribute(rating) /
+        (1.0 + max(0, 2025 - attribute(year)) / 10.0) +
+      if (attribute(discount) > 0.275, 5.0, 0.0) +
+      sqrt(attribute(price)) / 10.0
     }
     # depends on query input values
     function weighted() {
-      expression: query(w_price) * attribute(price) + query(w_pop) * attribute(popularity)
+      query(w_price) * attribute(price) + query(w_pop) * attribute(popularity)
     }
     # coarse value with many ties, used as primary key in multi-level sorting
     function decade() {
-      expression: floor(attribute(year) / 10)
+      floor(attribute(year) / 10)
     }
 
     sort-features {
