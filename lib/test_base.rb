@@ -660,7 +660,8 @@ module TestBase
       begin
         equal = saved_result.hit[i].check_equal(result.hit[i])
       rescue RuntimeError => e
-        flunk(hit_message + ": #{e.message}. Answer file: #{savedresultfile}")
+        separator = e.message.end_with?("\n") ? "" : ". "
+        flunk(hit_message + ": #{e.message}#{separator}Answer file: #{savedresultfile}")
       end
       assert(equal, hit_message + ". Answer file: #{savedresultfile}")
     end
