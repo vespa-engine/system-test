@@ -656,7 +656,13 @@ module TestBase
 
     # check that the hits are equal to the saved hits
     saved_result.hit.each_index do |i|
-      assert(saved_result.hit[i].check_equal(result.hit[i]), explanationstring + "At hit " + i.to_s + ". Answer file: #{savedresultfile}")
+      hit_message = explanationstring + "At hit #{i} (base 0)"
+      begin
+        equal = saved_result.hit[i].check_equal(result.hit[i])
+      rescue RuntimeError => e
+        flunk(hit_message + ": #{e.message}. Answer file: #{savedresultfile}")
+      end
+      assert(equal, hit_message + ". Answer file: #{savedresultfile}")
     end
     assert(Resultset.approx_cmp(saved_result.groupings, result.groupings, "groupings"),
            explanationstring + "different grouping results: expected >>>\n#{saved_result.json}\n<<< but got >>>\n#{result.json}\n<<<")
@@ -683,7 +689,7 @@ module TestBase
         equal = false if saved_result.hit[i] != result.hit[i]
         if saved_result.hit[i] != result.hit[i]
           if verbose
-            puts "At hit #{i} in poll_compare:"
+            puts "At hit #{i} (base 0) in poll_compare:"
             puts "expected: " + saved_result.hit[i].to_s
             puts "actual: " + result.hit[i].to_s
           end
