@@ -135,34 +135,34 @@ class FastMapSearch < IndexedOnlySearchTest
 
   # The explicit form of a map lookup, which the fancy syntax below is short for.
   def map_match_query(field, key, value)
-    yql = "select * from sources * where #{field} contains mapMatch(" +
+    yql = "select * where #{field} contains mapMatch(" +
           "key contains '#{key}', value contains '#{value}')"
     URI.encode_www_form([['yql', yql]])
   end
 
   # The explicit form of field{key} = value, see shortform_equals_query.
   def map_match_equals_query(field, key, value)
-    yql = "select * from sources * where #{field} contains mapMatch(" +
+    yql = "select * where #{field} contains mapMatch(" +
           "key contains '#{key}', value = #{value})"
     URI.encode_www_form([['yql', yql]])
   end
 
   # fancy syntax: field{key} contains value.
   def shortform_query(field, key, value)
-    yql = "select * from sources * where #{field}{'#{key}'} contains '#{value}'"
+    yql = "select * where #{field}{'#{key}'} contains '#{value}'"
     URI.encode_www_form([['yql', yql]])
   end
 
   # fancy syntax: field{key} contains value, with an unquoted integer key.
   def unquoted_key_query(field, key, value)
-    yql = "select * from sources * where #{field}{#{key}} contains '#{value}'"
+    yql = "select * where #{field}{#{key}} contains '#{value}'"
     URI.encode_www_form([['yql', yql]])
   end
 
   # fancy syntax: field{key} = value. Unquoted, so the value stays a numeric term
   # rather than the word term the quoted 'contains' spelling produces.
   def shortform_equals_query(field, key, value)
-    yql = "select * from sources * where #{field}{'#{key}'} = #{value}"
+    yql = "select * where #{field}{'#{key}'} = #{value}"
     URI.encode_www_form([['yql', yql]])
   end
 
@@ -213,14 +213,14 @@ class FastMapSearch < IndexedOnlySearchTest
   end
 
   def map_match_range_query(field, key, from, to)
-    yql = "select * from sources * where #{field} contains mapMatch(" +
+    yql = "select * where #{field} contains mapMatch(" +
           "key contains '#{key}', range(value, #{from}, #{to}))"
     URI.encode_www_form([['yql', yql]])
   end
 
   # fancy syntax: range(field{key}, from, to).
   def map_range_query(field, key, from, to)
-    yql = "select * from sources * where range(#{field}{'#{key}'}, #{from}, #{to})"
+    yql = "select * where range(#{field}{'#{key}'}, #{from}, #{to})"
     URI.encode_www_form([['yql', yql]])
   end
 
@@ -264,7 +264,7 @@ class FastMapSearch < IndexedOnlySearchTest
     annotations += ", bounds: \"#{bounds}\"" unless bounds.nil?
     range = "range(#{lookup(field)}{\"number\"}, #{from.nil? ? "-Infinity" : from}, #{to.nil? ? "Infinity" : to})"
     search_and_verify(expected_ids,
-                      { "yql" => "select * from sources * where ({#{annotations}}#{range}) order by id asc" })
+                      { "yql" => "select * where ({#{annotations}}#{range}) order by id asc" })
   end
 
   ######################################################################################################################
@@ -373,7 +373,7 @@ class FastMapSearch < IndexedOnlySearchTest
   end
 
   def rewritten?(field, where, lookup_name = LOOKUP)
-    result = search({ "yql" => "select * from sources * where #{where}", "tracelevel" => "2" })
+    result = search({ "yql" => "select * where #{where}", "tracelevel" => "2" })
     result.json.to_s.include?("#{field}$#{lookup_name}")
   end
 
@@ -396,7 +396,7 @@ class FastMapSearch < IndexedOnlySearchTest
     wait_for_hitcount('query=sddocname:fast_map_search', 7)
 
     def make_query(annotation, from, to)
-      {"yql" => "select * from sources * where (#{annotation}range(#{lookup("my_map_int")}{\"number\"}, #{from.nil? ? "-Infinity" : from}, #{to.nil? ? "Infinity" : to})) order by id asc" }
+      {"yql" => "select * where (#{annotation}range(#{lookup("my_map_int")}{\"number\"}, #{from.nil? ? "-Infinity" : from}, #{to.nil? ? "Infinity" : to})) order by id asc" }
     end
 
     # When using (-)Infinity, whether the bound is closed or not should not matter
@@ -522,14 +522,14 @@ class FastMapSearch < IndexedOnlySearchTest
   def verify_floating_point_equals(expected_ids, field, value)
     [lookup(field), field].each do |f|
       search_and_verify(expected_ids,
-                        {"yql" => "select * from sources * where #{f}{\"number\"} = #{value} order by id asc"})
+                        {"yql" => "select * where #{f}{\"number\"} = #{value} order by id asc"})
     end
   end
 
   def verify_floating_point_range(expected_ids, field, annotation, from, to)
     [lookup(field), field].each do |f|
       search_and_verify(expected_ids,
-                        {"yql" => "select * from sources * where (#{annotation}range(#{f}{\"number\"}, " +
+                        {"yql" => "select * where (#{annotation}range(#{f}{\"number\"}, " +
                                   "#{from.nil? ? "-Infinity" : from}, #{to.nil? ? "Infinity" : to})) order by id asc"})
     end
   end
@@ -644,7 +644,7 @@ class FastMapSearch < IndexedOnlySearchTest
   end
 
   def verify_array_query(expected_ids, where)
-    search_and_verify(expected_ids, { "yql" => "select * from sources * where #{where} order by id asc" })
+    search_and_verify(expected_ids, { "yql" => "select * where #{where} order by id asc" })
   end
 
   # A field may have several 'fast-search-map-field' lookups, each with its own attribute. The 'reversed'
@@ -902,7 +902,7 @@ class FastMapSearch < IndexedOnlySearchTest
   # Verifies that field{key} = value matches the documents with the given ids, where field is a map or its lookup field
   def verify_lookup(expected_ids, field, key, value)
     search_and_verify(expected_ids,
-                      { "yql" => "select * from sources * where #{field}{'#{key}'} = #{value} order by id asc" })
+                      { "yql" => "select * where #{field}{'#{key}'} = #{value} order by id asc" })
   end
 
   ######################################################################################################################

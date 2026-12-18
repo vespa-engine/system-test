@@ -172,7 +172,7 @@ class ElementFilterAnnotation < IndexedStreamingSearchTest
 
     # Send YQL queries
     yql.each do |match_condition|
-      query = {'yql' => "select * from sources * where #{match_condition} order by id asc"}
+      query = {'yql' => "select * where #{match_condition} order by id asc"}
       puts "Sending query: #{query}"
       result = search(query)
       assert_docs_result(expected_docids, result)
@@ -282,7 +282,7 @@ class ElementFilterAnnotation < IndexedStreamingSearchTest
 
   def assert_match_feature(array_name, element_filter, same_element)
     # We check that two results are returned where the sameElement matches the first but not the second
-    query = {'yql' => "select * from sources * where true or (#{array_name} contains ({elementFilter:#{element_filter}}sameElement(#{same_element}))) order by id asc",
+    query = {'yql' => "select * where true or (#{array_name} contains ({elementFilter:#{element_filter}}sameElement(#{same_element}))) order by id asc",
              'ranking' => 'array-rank-profile'}
     puts "Sending query: #{query}"
     result = search(query)

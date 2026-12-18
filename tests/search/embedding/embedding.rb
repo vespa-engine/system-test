@@ -441,7 +441,7 @@ class Embedding < SearchTest
 
 
   def verify_default_embedder
-    result = search("?yql=select%20*%20from%20sources%20*%20where%20text%20contains%20%22hello%22%3B&ranking.features.query(tokens)=embed(Hello%20world)&format=json").json
+    result = search("?yql=select%20*%20where%20text%20contains%20%22hello%22%3B&ranking.features.query(tokens)=embed(Hello%20world)&format=json").json
     queryFeature     = result['root']['children'][0]['fields']['summaryfeatures']["query(tokens)"]
     attributeFeature = result['root']['children'][0]['fields']['summaryfeatures']["attribute(tokens)"]
     puts "queryFeature: '#{queryFeature}'"
@@ -452,7 +452,7 @@ class Embedding < SearchTest
   end
 
   def verify_tokens
-    result = search("?yql=select%20*%20from%20sources%20*%20where%20text%20contains%20%22hello%22%3B&ranking.features.query(tokens)=embed(tokenizer, \"Hello%20world\")&format=json").json
+    result = search("?yql=select%20*%20where%20text%20contains%20%22hello%22%3B&ranking.features.query(tokens)=embed(tokenizer, \"Hello%20world\")&format=json").json
     queryFeature     = result['root']['children'][0]['fields']['summaryfeatures']["query(tokens)"]
     attributeFeature = result['root']['children'][0]['fields']['summaryfeatures']["attribute(tokens)"]
     puts "queryFeature: '#{queryFeature}'"
@@ -463,7 +463,7 @@ class Embedding < SearchTest
   end
 
   def verify_embedding
-    result = search("?yql=select%20*%20from%20sources%20*%20where%20text%20contains%20%22hello%22%3B&ranking.features.query(embedding)=embed(transformer, \"Hello%20world\")&format=json&format.tensors=short").json
+    result = search("?yql=select%20*%20where%20text%20contains%20%22hello%22%3B&ranking.features.query(embedding)=embed(transformer, \"Hello%20world\")&format=json&format.tensors=short").json
     queryFeature     = result['root']['children'][0]['fields']['summaryfeatures']["query(embedding)"]
     attributeFeature = result['root']['children'][0]['fields']['summaryfeatures']["attribute(embedding)"]
     puts "queryFeature: '#{queryFeature}'"
@@ -474,7 +474,7 @@ class Embedding < SearchTest
   end
 
   def verify_huggingface_tokens
-    result = search("?yql=select%20*%20from%20sources%20*%20where%20text%20contains%20%22hello%22%3B&ranking.features.query(tokens)=embed(tokenizer, \"Hello%20world\")&format=json").json
+    result = search("?yql=select%20*%20where%20text%20contains%20%22hello%22%3B&ranking.features.query(tokens)=embed(tokenizer, \"Hello%20world\")&format=json").json
     queryFeature     = result['root']['children'][0]['fields']['summaryfeatures']["query(tokens)"]
     attributeFeature = result['root']['children'][0]['fields']['summaryfeatures']["attribute(tokens)"]
     puts "queryFeature: '#{queryFeature}'"
@@ -509,7 +509,7 @@ class Embedding < SearchTest
       # Verify embedding values *always using the 'embedding' tensor and field*
       q_emb = want['q_emb']
       d_emb = want['d_emb']
-      yql = "select+*+from+sources+*+where+text+contains+#{keyword}"
+      yql = "select+*+where+text+contains+#{keyword}"
       qi = "input.query(embedding)=embed(#{embedder},@myqtext)"
       result = search("?yql=#{yql}&#{qi}&myqtext=#{qtext}").json
       assert_equal(1, result['root']['children'].size)
@@ -529,7 +529,7 @@ class Embedding < SearchTest
 
       # Verify that the expected match appears on top when searching with the given embeddingField
       expectedMostRelevant = want['expectedMostRelevant']
-      yql = "select+*+from+sources+*+where+{targetHits:100}nearestNeighbor(#{embeddingField},#{queryTensor})"
+      yql = "select+*+where+{targetHits:100}nearestNeighbor(#{embeddingField},#{queryTensor})"
       qi = "input.query(#{queryTensor})=embed(#{embedder},@myqtext)"
       result = search("?yql=#{yql}&#{qi}&myqtext=#{qtext}&ranking=#{embeddingField}")
       assert(result.hitcount >= 2)
@@ -552,7 +552,7 @@ class Embedding < SearchTest
 
   def verify_huggingface_embedding
     expected_embedding = JSON.parse(File.read(selfdir + 'hf-expected-vector.json'))
-    result = search("?yql=select%20*%20from%20sources%20*%20where%20text%20contains%20%22hello%22%3B&ranking.features.query(embedding)=embed(huggingface, \"Hello%20world\")&format=json&format.tensors=short").json
+    result = search("?yql=select%20*%20where%20text%20contains%20%22hello%22%3B&ranking.features.query(embedding)=embed(huggingface, \"Hello%20world\")&format=json&format.tensors=short").json
     queryFeature     = result['root']['children'][0]['fields']['summaryfeatures']["query(embedding)"]
     attributeFeature = result['root']['children'][0]['fields']['summaryfeatures']["attribute(embedding)"]
     puts "queryFeature: '#{queryFeature}'"
@@ -564,7 +564,7 @@ class Embedding < SearchTest
 
   def verify_huggingface_external_data_embedding
     expected_embedding = JSON.parse(File.read(selfdir + 'hf-external-data-expected-vector.json'))
-    result = search("?yql=select%20*%20from%20sources%20*%20where%20text%20contains%20%22hello%22%3B&ranking.features.query(embedding)=embed(huggingface, \"Hello%20world\")&format=json&format.tensors=short").json
+    result = search("?yql=select%20*%20where%20text%20contains%20%22hello%22%3B&ranking.features.query(embedding)=embed(huggingface, \"Hello%20world\")&format=json&format.tensors=short").json
     queryFeature     = result['root']['children'][0]['fields']['summaryfeatures']["query(embedding)"]
     attributeFeature = result['root']['children'][0]['fields']['summaryfeatures']["attribute(embedding)"]
     puts "queryFeature: '#{queryFeature}'"
@@ -575,7 +575,7 @@ class Embedding < SearchTest
   end
 
   def verify_huggingface_embedding_binary_quantization
-    result = search("?yql=select%20*%20from%20sources%20*%20where%20true&input.query(embedding)=embed(mixed, \"Hello%20world\")&input.query(binary_embedding)=embed(mixed, \"Hello%20world\")&format=json&format.tensors=short").json
+    result = search("?yql=select%20*&input.query(embedding)=embed(mixed, \"Hello%20world\")&input.query(binary_embedding)=embed(mixed, \"Hello%20world\")&format=json&format.tensors=short").json
     queryFeature     = result['root']['children'][0]['fields']['summaryfeatures']["query(embedding)"]
     attributeFeatureShortFloat = result['root']['children'][0]['fields']['summaryfeatures']["attribute(shortened_embedding)"]
 
@@ -618,7 +618,7 @@ class Embedding < SearchTest
     }
     # Matryoshka chop 16 first float dims and binaryze to int8
     # should be the same as the first two dims as when binarizing with more dimensions
-    result = search("?yql=select%20*%20from%20sources%20*%20where%20true&input.query(binary_embedding_short)=embed(mixed, \"Hello%20world\")&format=json&format.tensors=short").json
+    result = search("?yql=select%20*&input.query(binary_embedding_short)=embed(mixed, \"Hello%20world\")&format=json&format.tensors=short").json
     queryFeature     = result['root']['children'][0]['fields']['summaryfeatures']["query(binary_embedding_short)"]
     puts "queryFeature: '#{queryFeature}'"
     assert_equal(2, queryFeature['values'].length)
@@ -764,7 +764,7 @@ class Embedding < SearchTest
 
         # Perform nearest neighbor search using semantic embeddings
         # Documents use voyage-large (high quality), queries use embedder from config
-        yql = "select%20*%20from%20sources%20*%20where%20{targetHits:100}nearestNeighbor(#{config[:field]},#{config[:query_tensor]})"
+        yql = "select%20*%20where%20{targetHits:100}nearestNeighbor(#{config[:field]},#{config[:query_tensor]})"
         result = search("?yql=#{yql}&input.query(#{config[:query_tensor]})=embed(#{config[:query_embedder]},@qtext)&qtext=#{CGI.escape(query_text)}&ranking=#{config[:rank_profile]}&format=json")
 
         # Verify we got results
@@ -805,7 +805,7 @@ class Embedding < SearchTest
       puts "Expected document: #{expected_doc_id}"
 
       # Perform nearest neighbor search using contextualized embeddings
-      yql = "select%20*%20from%20sources%20*%20where%20{targetHits:100}nearestNeighbor(chunk_embeddings,embedding_context)"
+      yql = "select%20*%20where%20{targetHits:100}nearestNeighbor(chunk_embeddings,embedding_context)"
       result = search("?yql=#{yql}&input.query(embedding_context)=embed(voyage-context-3,@qtext)&qtext=#{CGI.escape(query_text)}&ranking=context_float&format=json")
 
       # Verify we got results
@@ -884,7 +884,7 @@ class Embedding < SearchTest
 
     # Retrieve documents and check their embeddings
     # The embedding format is: [text.length(), batchSize, position_in_batch, callNum, 0]
-    result = search("?yql=select+*+from+sources+*+where+sddocname+contains+%22doc%22&hits=20&format=json").json
+    result = search("?yql=select+*+where+sddocname+contains+%22doc%22&hits=20&format=json").json
 
     assert_equal(20, result['root']['fields']['totalCount'], "Expected 20 documents")
 
@@ -946,7 +946,7 @@ class Embedding < SearchTest
     wait_for_hitcount("sddocname:doc", 3)
 
     # Retrieve and verify
-    result = search("?yql=select+*+from+sources+*+where+sddocname+contains+%22doc%22&hits=3&format=json").json
+    result = search("?yql=select+*+where+sddocname+contains+%22doc%22&hits=3&format=json").json
     assert_equal(3, result['root']['fields']['totalCount'], "Expected 3 documents")
 
     delay_batch_sizes = []
@@ -1007,7 +1007,7 @@ class Embedding < SearchTest
     assert_match(/but got 0 bytes/, error.response_message)
     wait_for_hitcount("sddocname:doc", 4)
 
-    result = search("?yql=select+*+from+sources+*+where+sddocname+contains+%22doc%22&hits=10&format=json").json
+    result = search("?yql=select+*+where+sddocname+contains+%22doc%22&hits=10&format=json").json
     fields = {}
     result['root']['children'].each { |hit| fields[hit['fields']['documentid']] = hit['fields'] }
 
@@ -1077,7 +1077,7 @@ class Embedding < SearchTest
 
     # Each document gets the embeddings of the parts it has, and no embedding of a text with an image without both
     fields = {}
-    search("?yql=select+*+from+sources+*+where+sddocname+contains+%22doc%22&hits=10&format=json").json['root']['children'].
+    search("?yql=select+*+where+sddocname+contains+%22doc%22&hits=10&format=json").json['root']['children'].
       each { |hit| fields[hit['fields']['documentid']] = hit['fields'] }
     ['id:test:doc::red', 'id:test:doc::blue'].each do |id|
       ['text_embedding', 'image_embedding', 'embedding'].each { |field| assert_not_nil(fields[id][field], "#{field} of #{id}") }
@@ -1151,7 +1151,7 @@ class Embedding < SearchTest
   end
 
   def nearest_neighbor_query(field, rank_profile, embed, parameters, url_encode)
-    query = "?yql=" + CGI.escape("select * from sources * where {targetHits:10}nearestNeighbor(#{field}, q)") +
+    query = "?yql=" + CGI.escape("select * where {targetHits:10}nearestNeighbor(#{field}, q)") +
             "&ranking=#{rank_profile}&input.query(q)=#{CGI.escape(embed)}"
     parameters.each { |name, value| query += "&#{name}=#{url_encode ? CGI.escape(value) : value}" }
     query
@@ -1159,7 +1159,7 @@ class Embedding < SearchTest
 
   # Returns the id of the nearest document, from a POST query with a JSON body
   def nearest_document_by_post(field, rank_profile, embed, parameters)
-    body = { 'yql' => "select * from sources * where {targetHits:10}nearestNeighbor(#{field}, q)",
+    body = { 'yql' => "select * where {targetHits:10}nearestNeighbor(#{field}, q)",
              'ranking' => rank_profile, 'input.query(q)' => embed }.merge(parameters)
     result = post_query(body)
     assert_no_query_errors(result)
@@ -1172,7 +1172,7 @@ class Embedding < SearchTest
   end
 
   def multimodal_embedding_query_path(embed, parameters)
-    query = "?yql=select+*+from+sources+*+where+sddocname+contains+%22doc%22&hits=1&format=json" +
+    query = "?yql=select+*+where+sddocname+contains+%22doc%22&hits=1&format=json" +
             "&ranking.features.query(embedding)=#{CGI.escape(embed)}"
     parameters.each { |name, value| query += "&#{name}=#{CGI.escape(value)}" }
     query
@@ -1180,7 +1180,7 @@ class Embedding < SearchTest
 
   # Returns the values of the query tensor, from a POST query with a JSON body
   def query_embedding_by_post(embed, parameters)
-    body = { 'yql' => 'select * from sources * where sddocname contains "doc"', 'hits' => 1,
+    body = { 'yql' => 'select * where sddocname contains "doc"', 'hits' => 1,
              'ranking.features.query(embedding)' => embed }.merge(parameters)
     query_embedding_values(post_query(body))
   end

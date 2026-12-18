@@ -91,7 +91,7 @@ class InOperator < IndexedStreamingSearchTest
   end
 
   def my_query(query_string, query_params)
-    form = [['yql', "select * from sources * where #{query_string}"]]
+    form = [['yql', "select * where #{query_string}"]]
     form.concat(query_params) unless query_params.nil?
     encoded_query_form = URI.encode_www_form(form)
     result = search(encoded_query_form)
@@ -103,7 +103,7 @@ class InOperator < IndexedStreamingSearchTest
   end
 
   def check_matches(query_string)
-    form = [['yql', "select * from sources * where #{query_string}"]]
+    form = [['yql', "select * where #{query_string}"]]
     encoded_query_form = URI.encode_www_form(form)
     result = search(encoded_query_form)
     matches_fields_result = Hash.new

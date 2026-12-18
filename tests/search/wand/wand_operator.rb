@@ -49,8 +49,8 @@ class WeakAndOperator < IndexedStreamingSearchTest
   end
 
   def check_qlist(q)
-    wq = "select+*+from+sources+*+where+weakAnd(default+%3D+" + q.join("+,+default+%3D+") + ")%3B&type=yql"
-    oq = "select+*+from+sources+*+where+default+%3D+" + q.join("+OR+default+%3D+")   + "%3B&type=yql"
+    wq = "select+*+where+weakAnd(default+%3D+" + q.join("+,+default+%3D+") + ")%3B&type=yql"
+    oq = "select+*+where+default+%3D+" + q.join("+OR+default+%3D+")   + "%3B&type=yql"
     puts "running query: #{wq}"
     save_result(wq, dirs.tmpdir+"wand-result.xml")
     puts "running query: #{oq}"
@@ -78,11 +78,11 @@ class WeakAndOperator < IndexedStreamingSearchTest
     wait_for_hitcount("2", 11111)
     assert_hitcount("8", 2778)
     assert_hitcount("9", 2469)
-    assert_hitcount("select+*+from+sources+*+where+default+%3D+8+OR+default+%3D+9%3B&type=yql", 4939)
+    assert_hitcount("select+*+where+default+%3D+8+OR+default+%3D+9%3B&type=yql", 4939)
     assert_hitcount("tstamp:1022222", 1)
 
-    assert_hitcount("select+*+from+sources+*+where+default+%3D+1111+or+default+%3D+1112%3B&type=yql", 40)
-    assert_hitcount("select+*+from+sources+*+where+weakAnd(default+%3D+1111,+default+%3D+1112)%3B&type=yql", 40)
+    assert_hitcount("select+*+where+default+%3D+1111+or+default+%3D+1112%3B&type=yql", 40)
+    assert_hitcount("select+*+where+weakAnd(default+%3D+1111,+default+%3D+1112)%3B&type=yql", 40)
 
     q = [ 1111, 1112, 1113 ]
     check_qlist(q)

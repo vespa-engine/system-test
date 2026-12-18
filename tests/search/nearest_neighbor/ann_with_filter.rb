@@ -99,7 +99,7 @@ class ApproximateNearestNeighborWithFilterTest < IndexedOnlySearchTest
     post_filter = args[:post_filter]
     approximate = args[:approximate]
     trace = args[:trace]
-    result = "yql=select * from sources * where {targetHits:#{target_hits},approximate:true}nearestNeighbor(pos,qpos)"
+    result = "yql=select * where {targetHits:#{target_hits},approximate:true}nearestNeighbor(pos,qpos)"
     result += " and tags contains '#{tag}'" if tag
     result += "&ranking.features.query(qpos)=[#{qpos},#{X_1_POS}]"
     result += "&ranking.profile=#{ranking}"

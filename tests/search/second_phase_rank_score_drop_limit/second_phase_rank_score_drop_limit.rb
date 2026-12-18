@@ -13,7 +13,7 @@ class SecondPhaseRankScoreDropLimit < IndexedOnlySearchTest
     start
     feed_and_wait_for_docs('test', 7, :file => selfdir + 'docs.json')
 
-    query = {'yql' => 'select * from sources * where true',
+    query = {'yql' => 'select *',
             'ranking.rerankCount' => 2}
 
     # 2 documents from first phase are reranked

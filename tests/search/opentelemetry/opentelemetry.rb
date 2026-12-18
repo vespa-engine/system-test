@@ -166,7 +166,7 @@ class OpenTelemetryTest < IndexedOnlySearchTest
     feed_doc('id:test:test::0', 'a a a a', 0)
     vespa.search['basictraces'].first.trigger_flush
     feed_doc('id:test:test::1', 'a b a b', 1)
-    assert_hitcount({ 'yql' => "select * from sources * where i1 contains 'a'"}, 2)
+    assert_hitcount({ 'yql' => "select * where i1 contains 'a'"}, 2)
     deploy_app(SearchApp.new.
                cluster_name('basictraces').
                sd(selfdir + 'test.sd').sd(selfdir + 'test2.sd'))

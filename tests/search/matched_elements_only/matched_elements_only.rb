@@ -165,7 +165,7 @@ class MatchedElementsOnlyTest < IndexedStreamingSearchTest
   end
 
   def assert_summary_field(yql_filter, field_name, exp_field_value, summary = "default")
-    query = "yql=select * from sources * where #{yql_filter}&format=json&summary=#{summary}"
+    query = "yql=select * where #{yql_filter}&format=json&summary=#{summary}"
     result = search(query)
     assert_hitcount(result, 1)
     hit = result.hit[0]

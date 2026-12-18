@@ -31,10 +31,10 @@ class SameNameStructs < IndexedStreamingSearchTest
     assert_hitcount('query=f5.key:one', 1)
     assert_hitcount('query=f5.key:two', 1)
 
-    assert_hitcount('/search/?yql=select * from sources * where f5.value.something contains "some thing"', 1)
-    assert_hitcount('/search/?yql=select * from sources * where f5.value.something contains "the Answer to Everything"', 1)
-    assert_hitcount('/search/?yql=select * from sources * where f5.value.number = 90', 1)
-    assert_hitcount('/search/?yql=select * from sources * where f5.value.number = 42', 1)
+    assert_hitcount('/search/?yql=select * where f5.value.something contains "some thing"', 1)
+    assert_hitcount('/search/?yql=select * where f5.value.something contains "the Answer to Everything"', 1)
+    assert_hitcount('/search/?yql=select * where f5.value.number = 90', 1)
+    assert_hitcount('/search/?yql=select * where f5.value.number = 42', 1)
 
     assert_hitcount('query=f5.value.number:90', 1)
     assert_hitcount('query=f5.value.number:42', 1)

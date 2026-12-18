@@ -73,7 +73,7 @@ class DistanceMetricsTest < IndexedStreamingSearchTest
 
   def search_pos(qpos, doc_tensor: nil, distance_threshold: nil, or_true: false, verbose: false)
     qpos_name = (doc_tensor == 'hamming') ? 'qpos_int8' : 'qpos'
-    yql = "select #{doc_tensor},summaryfeatures from sources * where {targetHits: 1,"
+    yql = "select #{doc_tensor},summaryfeatures where {targetHits: 1,"
     yql += "distanceThreshold: #{distance_threshold}," if distance_threshold
     yql += "label: \"nns\"} nearestNeighbor(#{doc_tensor},#{qpos_name})"
     yql += " or true" if or_true

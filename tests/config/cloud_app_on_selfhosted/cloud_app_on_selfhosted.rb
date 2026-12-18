@@ -17,7 +17,7 @@ class CloudAppOnSelfhosted < IndexedOnlySearchTest
     deploy(selfdir + "album-recommendation/")
     start
     feed_and_wait_for_docs("music", 1, :file => selfdir + "A-Head-Full-of-Dreams.json")
-    assert_hitcount("?yql=select%20*%20from%20sources%20*%20where%20album%20contains%20%22head%22%3B", 1)
+    assert_hitcount("?yql=select%20*%20where%20album%20contains%20%22head%22%3B", 1)
   end
 
 

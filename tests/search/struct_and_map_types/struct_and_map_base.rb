@@ -11,12 +11,12 @@ module StructAndMapBase
   end
 
   def assert_same_element_summary(field, same_element, summary, summary_field, exp_summary_field)
-    yql = "select * from sources * where #{field} contains sameElement(#{same_element})"
+    yql = "select * where #{field} contains sameElement(#{same_element})"
     assert_same_element_summary_yql(yql, summary, summary_field, exp_summary_field)
   end
 
   def assert_same_element_single_summary(field, same_element, summary, summary_field, exp_summary_field)
-    form = [["yql", "select * from sources * where #{field}.#{same_element}"],
+    form = [["yql", "select * where #{field}.#{same_element}"],
             ["summary", summary ],
             ["format", "json" ],
             ["streaming.selection", "true"],

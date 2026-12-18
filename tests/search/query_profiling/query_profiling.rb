@@ -26,7 +26,7 @@ class QueryProfiling < IndexedOnlySearchTest
   end
 
   def make_query(depth_name, depth_value)
-    result = "yql=select * from sources * where {targetHits:10,approximate:true}nearestNeighbor(vec,qvec) and title contains 'foo'"
+    result = "yql=select * where {targetHits:10,approximate:true}nearestNeighbor(vec,qvec) and title contains 'foo'"
     result += "&ranking.features.query(qvec)=[1,1]"
     result += "&trace.explainLevel=2&tracelevel=1&trace.#{depth_name}=#{depth_value}"
     return result

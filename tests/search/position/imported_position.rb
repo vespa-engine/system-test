@@ -58,10 +58,10 @@ class ImportedPosition < IndexedOnlySearchTest
     feed_and_wait_for_docs("child_#{type}_pos", hits,
                            :file => "#{workdir}/child_#{type}_feed.json",
                            :json => true)
-    run_query("yql=select * from sources * where geoLocation(\"#{pos_attribute}\", 12.123000, 98.987000, \"500 km\")%3B",
+    run_query("yql=select * where geoLocation(\"#{pos_attribute}\", 12.123000, 98.987000, \"500 km\")%3B",
               "#{workdir}/child_#{type}_result1.json");
     resultname = type == "array" ? "result1" : "result2";
-    run_query("yql=select * from sources * where geoLocation(\"#{pos_attribute}\", 12.123123, 98.987987, \"500 km\")%3B",
+    run_query("yql=select * where geoLocation(\"#{pos_attribute}\", 12.123123, 98.987987, \"500 km\")%3B",
               "#{workdir}/child_#{type}_#{resultname}.json");
   end
 

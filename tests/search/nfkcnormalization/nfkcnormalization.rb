@@ -27,7 +27,7 @@ class NfkcNormalization < IndexedStreamingSearchTest
     # now for searching using the original forms:
     # Roman numeral twelve
     # assert_hitcount("/search/?query=%E2%85%AB", 1)
-    assert_hitcount("/search/?query=select+%2A+from+sources+%2A+where+default+contains+%22%E2%85%AB%22%3B&type=yql", 1)
+    assert_hitcount("/search/?query=select+%2A+where+default+contains+%22%E2%85%AB%22%3B&type=yql", 1)
   end
 
   def test_doublewidth

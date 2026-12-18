@@ -82,7 +82,7 @@ class Bm25FeatureTest < IndexedStreamingSearchTest
       else
         joined_subqueries = subqueries.join(" and ")
       end
-      form = [['yql', "select * from sources * where #{joined_subqueries}"],
+      form = [['yql', "select * where #{joined_subqueries}"],
               ['ranking', ranking]]
       encoded_form = URI.encode_www_form(form)
       @testcase.puts "yql is #{form[0][1]}"
@@ -385,7 +385,7 @@ class Bm25FeatureTest < IndexedStreamingSearchTest
   # Terms are [term, label] pairs searching field content, combined into a query by _template_.
   def assert_bm25_label_scores_for_query(scorer, terms, template, exp_docs, add_docfreq)
     where = template % terms.map { |term, label| make_content_term(term, label, add_docfreq) }
-    result = search(URI.encode_www_form([['yql', "select * from sources * where #{where}"], ['ranking', 'default']]))
+    result = search(URI.encode_www_form([['yql', "select * where #{where}"], ['ranking', 'default']]))
     assert_hitcount(result, exp_docs.size)
     result.hit.each do |hit|
       doc = hit.field['documentid'].split(':')[4].to_i
@@ -494,7 +494,7 @@ class Bm25FeatureTest < IndexedStreamingSearchTest
   end
 
   def make_id_index_term_query(id, index, term)
-    form = [['yql', "select * from sources * where #{index} contains \"#{term}\" and id contains \"#{id}\""]]
+    form = [['yql', "select * where #{index} contains \"#{term}\" and id contains \"#{id}\""]]
     encoded_form = URI.encode_www_form(form)
     puts "encoded form is #{encoded_form}"
     return encoded_form

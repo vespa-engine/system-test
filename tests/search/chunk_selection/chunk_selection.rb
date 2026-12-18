@@ -13,7 +13,7 @@ class ChunkSelectionTest < IndexedStreamingSearchTest
     deploy_app(SearchApp.new.sd(sd_file).threads_per_search(1))
     start
     feed_and_wait_for_docs("test", 1, :file => selfdir + "docs.json")
-    query = "yql=select * from sources * where rank (true, text contains 'e')"
+    query = "yql=select * where rank (true, text contains 'e')"
     query += "&ranking.features.query(qpos)=[15,10]"
     result = search(query)
     puts JSON.pretty_generate(JSON.parse(result.to_s))

@@ -64,21 +64,21 @@ class DispatchTest < IndexedOnlySearchTest
     wait_for_coverage_from_group(@simple_query, 1, 100)
 
     # Without searchGroup: response should expose the group the query ran on
-    default_result = search("yql=select+*+from+sources+*+where+f1+contains+%22word%22%3B&nocache")
+    default_result = search("yql=select+*+where+f1+contains+%22word%22%3B&nocache")
     assert_result_hitcount(default_result, @num_docs)
     group = default_result.json['root']['fields']['searchGroup']
     assert(group != nil, "Expected searchGroup field in default response, got: #{default_result.json}")
 
     # With explicit searchGroup parameter: each existing group should be selectable
     for g in 0..1 do
-      result = search("yql=select+*+from+sources+*+where+f1+contains+%22word%22%3B&nocache&model.searchGroup=#{g}")
+      result = search("yql=select+*+where+f1+contains+%22word%22%3B&nocache&model.searchGroup=#{g}")
       assert_result_hitcount(result, @num_docs)
       assert_equal(g, result.json['root']['fields']['searchGroup'],
                    "Expected searchGroup=#{g} when requested")
     end
 
     # Non-existent searchGroup: should fall back to an existing group rather than failing
-    fallback_result = search("yql=select+*+from+sources+*+where+f1+contains+%22word%22%3B&nocache&model.searchGroup=99")
+    fallback_result = search("yql=select+*+where+f1+contains+%22word%22%3B&nocache&model.searchGroup=99")
     assert_result_hitcount(fallback_result, @num_docs)
     fallback_group = fallback_result.json['root']['fields']['searchGroup']
     assert([0, 1].include?(fallback_group),
@@ -141,7 +141,7 @@ class DispatchTest < IndexedOnlySearchTest
   end
 
   def fetch_hits(different_than='')
-    yql = "select+*+from+sources+*+where+f1+contains+%22word%22%3B"
+    yql = "select+*+where+f1+contains+%22word%22%3B"
     query = "yql=#{yql}&nocache&tracelevel=5"
     puts "query: #{query}"
 
@@ -164,7 +164,7 @@ class DispatchTest < IndexedOnlySearchTest
   end
 
   def fetch_grouped
-    yql = "select+*+from+sources+*+where+f1+contains+%22word%22+%7C+all(group(f3)+each(output(count(),sum(f2))))%3B"
+    yql = "select+*+where+f1+contains+%22word%22+%7C+all(group(f3)+each(output(count(),sum(f2))))%3B"
     query = "yql=#{yql}&nocache&tracelevel=5&format=xml"
     puts "query: #{query}"
 

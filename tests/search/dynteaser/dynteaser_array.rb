@@ -56,7 +56,7 @@ class DynTeaserArrayTest < IndexedStreamingSearchTest
   end
 
   def assert_teaser_field(query_field, query_term, summary_field, summary, exp_teaser)
-    form = [["yql", "select * from sources * where #{query_field} contains #{query_term}"],
+    form = [["yql", "select * where #{query_field} contains #{query_term}"],
             ["summary", summary ]]
     query = URI.encode_www_form(form)
     result = search(query)

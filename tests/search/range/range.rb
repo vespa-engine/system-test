@@ -95,11 +95,11 @@ class RangeSearch < IndexedStreamingSearchTest
   end
 
   def check_yql(field, term, hits)
-    assert_hitcount("yql=select %2a from sources %2a where " + field + " contains \"" + term + "\"", hits)
+    assert_hitcount("yql=select %2a where " + field + " contains \"" + term + "\"", hits)
   end
 
   def assert_yql_hitcount(query, hits)
-    encoded_form=URI.encode_www_form([['yql', "select * from sources * where #{query}"]])
+    encoded_form=URI.encode_www_form([['yql', "select * where #{query}"]])
     assert_hitcount(encoded_form, hits)
   end
 
@@ -196,7 +196,7 @@ class RangeSearch < IndexedStreamingSearchTest
   end
 
   def assert_term_hitcount(field, term, hits)
-    form = [['yql', "select * from sources * where #{field} contains '#{term}'"]]
+    form = [['yql', "select * where #{field} contains '#{term}'"]]
     encoded_form=URI.encode_www_form(form)
     assert_hitcount(encoded_form, hits)
   end

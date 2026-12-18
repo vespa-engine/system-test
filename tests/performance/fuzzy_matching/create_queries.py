@@ -19,7 +19,7 @@ def read_dictionary():
 
 
 def get_yql(word, max_edit_distance, prefix_length, f_value):
-    yql = 'select * from sources * where content contains({maxEditDistance:%i,prefixLength:%i}fuzzy("%s"))' % (max_edit_distance, prefix_length, word)
+    yql = 'select * where content contains({maxEditDistance:%i,prefixLength:%i}fuzzy("%s"))' % (max_edit_distance, prefix_length, word)
     if f_value:
         yql += ' and filter = %i' % f_value
     return yql

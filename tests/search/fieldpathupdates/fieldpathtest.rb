@@ -180,7 +180,7 @@ class FieldPath < IndexedStreamingSearchTest
   # backed by an attribute are served from the attribute, doc_* fields from
   # the document store.
   def assert_document(docid, expected)
-    result = search("yql=select * from sources * where docid = #{docid}")
+    result = search("yql=select * where docid = #{docid}")
     assert_equal(1, result.hitcount, "Expected exactly one hit for docid #{docid}")
     fields = result.hit[0].field
     expected.each do |name, value|
@@ -203,7 +203,7 @@ class FieldPath < IndexedStreamingSearchTest
   # Turns 'field:value' into a YQL query for that term within the given document.
   def scoped_query(docid, term)
     field, value = term.split(":", 2)
-    "yql=select * from sources * where docid = #{docid} and #{field} contains \"#{value}\""
+    "yql=select * where docid = #{docid} and #{field} contains \"#{value}\""
   end
 
 end

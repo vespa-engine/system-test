@@ -7,7 +7,7 @@ import urllib.parse
 for doc in json.load(sys.stdin):
     embedding = doc['fields']['embedding']['values']
     target_hits=100
-    yql = 'select * from sources * where {targetHits:%s}nearestNeighbor(embedding,question)' % target_hits
+    yql = 'select * where {targetHits:%s}nearestNeighbor(embedding,question)' % target_hits
     question = str(embedding)
     params = { 'yql': yql,
                'input.query(question)': question,

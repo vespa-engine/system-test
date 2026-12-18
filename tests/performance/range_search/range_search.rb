@@ -86,12 +86,12 @@ class RangeSearchPerfTest < PerformanceTest
       filter = " and filter = #{filter_hits_ratio}"
     end
     field_name = "v_#{values_in_range}#{fast_search ? '_fs' : ''}"
-    "/search/?" + URI.encode_www_form("yql" => "select * from sources * where range(#{field_name}, #{lower}, #{upper})#{filter}",
+    "/search/?" + URI.encode_www_form("yql" => "select * where range(#{field_name}, #{lower}, #{upper})#{filter}",
                                       "hits" => "0")
   end
 
   def get_filter_query(filter_hits_ratio)
-    URI.encode_www_form("yql" => "select * from sources * where filter = #{filter_hits_ratio}",
+    URI.encode_www_form("yql" => "select * where filter = #{filter_hits_ratio}",
                                  "hits" => "0")
   end
 

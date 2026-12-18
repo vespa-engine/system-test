@@ -55,7 +55,7 @@ class NearestNeighborStreamingTest < PerformanceTest
   end
 
   def get_query(user_id)
-    "/search/?" + URI.encode_www_form("yql" => "select * from sources * where {targetHits:10}nearestNeighbor(embedding,qemb)",
+    "/search/?" + URI.encode_www_form("yql" => "select * where {targetHits:10}nearestNeighbor(embedding,qemb)",
                                       "input.query(qemb)" => random_vector(384),
                                       "streaming.groupname" => "#{user_id}",
                                       "presentation.summary" => "minimal",

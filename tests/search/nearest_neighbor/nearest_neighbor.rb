@@ -476,7 +476,7 @@ class NearestNeighborTest < IndexedStreamingSearchTest
     filter = qprops[:filter]
     text = qprops[:text]
 
-    result = "yql=select * from sources * where {targetHits: #{target_hits},"
+    result = "yql=select * where {targetHits: #{target_hits},"
     result += "approximate: #{approx}," if approx
     result += "distanceThreshold: #{distance_threshold}," if distance_threshold
     result += "label: \"nns\"} nearestNeighbor(#{doc_tensor},#{query_tensor})"

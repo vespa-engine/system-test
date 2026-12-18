@@ -11,7 +11,7 @@ class ElementSimilarity < IndexedStreamingSearchTest
   end
 
   def make_query(field, terms)
-    query = "query=select+%2a+from+sources+%2a+where+%28"
+    query = "query=select+%2a+where+%28"
     terms.each_with_index do |term, i|
       if i > 0
         query += "+OR+";

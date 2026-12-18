@@ -13,7 +13,7 @@ class FuzzySameElementSearch < SearchTest
 
 
   def make_query(a)
-    yql_query = CGI::escape("select * from sources * where #{a}")
+    yql_query = CGI::escape("select * where #{a}")
     my_query = "query=" + yql_query + "&type=yql"
     my_query
   end

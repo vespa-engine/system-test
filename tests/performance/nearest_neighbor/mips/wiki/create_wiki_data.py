@@ -61,7 +61,7 @@ def create_queries(df, max_queries):
     for index, row in df.iloc[::-1].iterrows():
         embedding = row['emb'].tolist()
         target_hits = 100
-        yql = 'select * from sources * where {targetHits:%s}nearestNeighbor(embedding,paragraph)' % target_hits
+        yql = 'select * where {targetHits:%s}nearestNeighbor(embedding,paragraph)' % target_hits
         params = { 'yql': yql,
                    'input.query(paragraph)': str(embedding),
                    'presentation.summary': 'minimal',

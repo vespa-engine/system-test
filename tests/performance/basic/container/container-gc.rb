@@ -41,7 +41,7 @@ class ContainerGcTest < PerformanceTest
       first_run = false
       container = vespa.qrserver['0'] || vespa.container.values.first
       queryfile = dirs.tmpdir + '/queries.txt'
-      yql_template = 'select * from sources * where text contains "$words()" AND weightedSet(text, { ' + (['"$words()": 1'] * 10).join(', ') + ' });'
+      yql_template = 'select * where text contains "$words()" AND weightedSet(text, { ' + (['"$words()": 1'] * 10).join(', ') + ' });'
       container.write_queries(template: yql_template, yql: true, count: 1000000,
                               parameters: { 'model.locale' => 'en-US' }, filename: queryfile)
 

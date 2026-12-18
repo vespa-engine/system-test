@@ -18,9 +18,9 @@ class PositionExtra < IndexedOnlySearchTest
     deploy_app(SearchApp.new.sd("#{selfdir}/#{type}_pos.sd"))
     start
     feed_and_wait_for_docs("#{type}_pos", hits, :file => "#{selfdir}/#{type}_feed.json")
-    run_query('yql=select * from sources * where geoLocation("my_pos", 12.123000, 98.987000, "500 km")',
+    run_query('yql=select * where geoLocation("my_pos", 12.123000, 98.987000, "500 km")',
               "#{selfdir}/#{type}_result1.json");
-    run_query('yql=select * from sources * where geoLocation("my_pos", 12.123123, 98.987987, "500 km")',
+    run_query('yql=select * where geoLocation("my_pos", 12.123123, 98.987987, "500 km")',
               "#{selfdir}/#{type}_result2.json");
   end
 

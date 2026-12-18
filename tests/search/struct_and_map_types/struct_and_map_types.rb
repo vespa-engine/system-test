@@ -177,10 +177,10 @@ class StructAndMapTypesTest < IndexedStreamingSearchTest
 
     map_same_elem_query = "key contains '@bar', value.weight contains '20'"
     # No elements matches in query below
-    map_same_elem_query_yql = "select * from sources * where elem_array.name contains 'bar'"
-    array_same_elem_query_yql = "select * from sources * where elem_array contains sameElement(name contains 'bar', weight <= 20)"
+    map_same_elem_query_yql = "select * where elem_array.name contains 'bar'"
+    array_same_elem_query_yql = "select * where elem_array contains sameElement(name contains 'bar', weight <= 20)"
     # Same element operator is within an and operator
-    array_same_elem_query_with_and_yql = "select * from sources * where elem_map.key contains '@foo' and elem_array contains sameElement(name contains 'bar', weight <= 20)"
+    array_same_elem_query_with_and_yql = "select * where elem_map.key contains '@foo' and elem_array contains sameElement(name contains 'bar', weight <= 20)"
 
     assert_same_element_summary("elem_array",     "name contains 'bar', weight contains '20'", "default",  "elem_array",          array_full)
     assert_same_element_summary("elem_array",     "name contains 'bar', weight contains '20'", "filtered", "elem_array_filtered", array_filtered)
@@ -227,10 +227,10 @@ class StructAndMapTypesTest < IndexedStreamingSearchTest
     assert_same_element_single_summary("complex_elem_map",     map_key_query, "filtered", "complex_elem_map_filtered", complex_map_filtered)
     assert_same_element_single_summary("complex_elem_map_meo", map_key_query, "default",  "complex_elem_map_meo",      complex_map_filtered)
 
-    map_key_wset_query_yql = "select * from sources * where weightedSet(elem_map.key, {'@bar':1})"
-    map_key_in_query_yql = "select * from sources * where elem_map.key in ('@bar')"
-    map_value_weight_wset_query_yql = "select * from sources * where weightedSet(elem_map.value.weight, {'20':1})"
-    map_value_weight_in_query_yql = "select * from sources * where elem_map.value.weight in (20)"
+    map_key_wset_query_yql = "select * where weightedSet(elem_map.key, {'@bar':1})"
+    map_key_in_query_yql = "select * where elem_map.key in ('@bar')"
+    map_value_weight_wset_query_yql = "select * where weightedSet(elem_map.value.weight, {'20':1})"
+    map_value_weight_in_query_yql = "select * where elem_map.value.weight in (20)"
     assert_same_element_summary_yql(map_key_wset_query_yql, "default", "elem_map", map_full)
     assert_same_element_summary_yql(map_key_wset_query_yql, "filtered", "elem_map_filtered", map_filtered)
     assert_same_element_summary_yql(map_key_in_query_yql, "default", "elem_map", map_full)
@@ -242,14 +242,14 @@ class StructAndMapTypesTest < IndexedStreamingSearchTest
   end
 
   def assert_same_element(field, same_element, exp_hitcount, extra_params = "")
-    query = "yql=select %2a from sources %2a where #{field} contains sameElement(#{same_element})#{extra_params}"
+    query = "yql=select %2a where #{field} contains sameElement(#{same_element})#{extra_params}"
     puts "assert_same_element(#{query}, #{exp_hitcount})"
     assert_hitcount(query, exp_hitcount)
   end
 
   def assert_same_element_single(field, same_element, exp_hitcount, extra_params = "")
-    query = "yql=select %2a from sources %2a where #{field}.#{same_element}#{extra_params}"
-    query_same = "yql=select %2a from sources %2a where #{field} contains sameElement(#{same_element})#{extra_params}"
+    query = "yql=select %2a where #{field}.#{same_element}#{extra_params}"
+    query_same = "yql=select %2a where #{field} contains sameElement(#{same_element})#{extra_params}"
     assert_hitcount(query, exp_hitcount)
     assert_hitcount(query_same, exp_hitcount)
   end

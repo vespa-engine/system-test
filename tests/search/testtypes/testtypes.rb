@@ -44,10 +44,10 @@ class TestTypes < IndexedStreamingSearchTest
 
     assert_hitcount("query=boolfield:true", 1)
     assert_hitcount("query=boolfield:false", 0)
-    assert_hitcount('yql=select+%2A+from+sources+%2A+where+boolfield+contains+"true"%3B', 1)
-    assert_hitcount('yql=select+%2A+from+sources+%2A+where+boolfield+contains+"false"%3B', 0)
-    assert_hitcount('yql=select+%2A+from+sources+%2A+where+boolfield=true%3B', 1)
-    assert_hitcount('yql=select+%2A+from+sources+%2A+where+boolfield=false%3B', 0)
+    assert_hitcount('yql=select+%2A+where+boolfield+contains+"true"%3B', 1)
+    assert_hitcount('yql=select+%2A+where+boolfield+contains+"false"%3B', 0)
+    assert_hitcount('yql=select+%2A+where+boolfield=true%3B', 1)
+    assert_hitcount('yql=select+%2A+where+boolfield=false%3B', 0)
   end
 
 

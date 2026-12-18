@@ -14,7 +14,7 @@ class Weighting < IndexedStreamingSearchTest
   end
 
   def q(tw = nil)
-    q1 = '/search/?yql=select+%2A+from+sources+%2A+where+%28'
+    q1 = '/search/?yql=select+%2A+where+%28'
     q2 = 'title+contains+%22jackson%22'
     q3 = '+OR+artist+contains+%22jackson%22'
     q4 = '%29+limit+100&format=xml'
