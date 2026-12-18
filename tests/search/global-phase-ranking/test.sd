@@ -39,7 +39,7 @@ schema test {
         }
 
         function fn_first_phase() {
-            expression: -attribute(score)
+            -attribute(score)
         }
 
         first-phase {
@@ -47,11 +47,11 @@ schema test {
         }
 
         function fn_query_vec() {
-            expression: query(query_vec)
+            query(query_vec)
         }
 
         function fn_doc_vec() {
-            expression: attribute(doc_vec)
+            attribute(doc_vec)
         }
     }
 
@@ -78,7 +78,7 @@ schema test {
 
     rank-profile global_phase_fun inherits base {
         function foofun() {
-            expression: sum(onnx(multiply_add).multiply_add_output - fn_query_vec)
+            sum(onnx(multiply_add).multiply_add_output - fn_query_vec)
         }
         global-phase {
             expression: 1 + foofun() + 2
@@ -86,7 +86,7 @@ schema test {
     }
     rank-profile global_phase_fun_mf inherits base {
         function foofun() {
-            expression: sum(onnx(multiply_add).multiply_add_output - fn_query_vec)
+            sum(onnx(multiply_add).multiply_add_output - fn_query_vec)
         }
         global-phase {
             expression: 1 + foofun() + 2
@@ -97,7 +97,7 @@ schema test {
     }
     rank-profile global_phase_fun_mfre inherits base {
         function foofun() {
-            expression: sum(onnx(multiply_add).multiply_add_output - fn_query_vec)
+            sum(onnx(multiply_add).multiply_add_output - fn_query_vec)
         }
         global-phase {
             expression: 1 + foofun() + 2
@@ -148,7 +148,7 @@ schema test {
            expression: attribute(score) * 10000
         }
         function foofun() {
-            expression: sum(onnx(multiply_add).multiply_add_output - fn_query_vec)
+            sum(onnx(multiply_add).multiply_add_output - fn_query_vec)
         }
         global-phase {
             expression: reciprocal_rank_fusion(nativeRank, firstPhase, foofun)

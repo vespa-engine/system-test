@@ -23,7 +23,7 @@ class MapWset < PerformanceTest
     # Generate schema with many match-features to test rendering performance
     num_match_features = 200
     schema = File.read(selfdir + "map_wset.sd.template")
-    functions = (0...num_match_features).map { |i| "    function f#{i}() { expression: random(#{i}) }" }.join("\n")
+    functions = (0...num_match_features).map { |i| "    function f#{i}() { random(#{i}) }" }.join("\n")
     features = (0...num_match_features).map { |i| "      f#{i}" }.join("\n")
     schema = schema.gsub("FUNCTIONS_PLACEHOLDER", functions).gsub("FEATURES_PLACEHOLDER", features)
     File.write(selfdir + "map_wset.sd", schema)

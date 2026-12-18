@@ -36,16 +36,16 @@ schema hamming {
   }
   rank-profile debugging {
     function inline hamming_dist() {
-      expression: hamming(query(qvector),attribute(docvector))
+      hamming(query(qvector),attribute(docvector))
     }
     function inline hamming_dist_x() {
-      expression: reduce(hamming_dist(),sum,x)
+      reduce(hamming_dist(),sum,x)
     }
     function inline min_sentence_hamming_dist() {
-      expression: reduce(hamming_dist_x(),min,sentence)
+      reduce(hamming_dist_x(),min,sentence)
     }
     function inline best_closeness() {
-      expression: map(min_sentence_hamming_dist(),f(x)(1/(1+x)))
+      map(min_sentence_hamming_dist(),f(x)(1/(1+x)))
     }
     summary-features {
       min_sentence_hamming_dist

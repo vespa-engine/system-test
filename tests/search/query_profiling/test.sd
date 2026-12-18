@@ -24,23 +24,23 @@ schema test {
     }
 
     function first_baz() {
-      expression: attribute(order)
+      attribute(order)
     }
     function first_bar() {
-      expression: first_baz()
+      first_baz()
     }
     function first_foo() {
-      expression: first_bar()
+      first_bar()
     }
 
     function second_baz() {
-      expression: attribute(order)
+      attribute(order)
     }
     function second_bar() {
-      expression: second_baz()
+      second_baz()
     }
     function second_foo() {
-      expression: second_bar()
+      second_bar()
     }
 
     first-phase {

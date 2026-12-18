@@ -21,13 +21,13 @@ schema test {
       query(qf) tensor<float>(x{})
     }
     function dp_sv() {
-      expression: sum(query(q) * attribute(sv))
+      sum(query(q) * attribute(sv))
     }
     function dp_sv_fast() {
-      expression: sum(query(q) * attribute(sv_fast))
+      sum(query(q) * attribute(sv_fast))
     }
     function dp_svf() {
-      expression: sum(query(qf) * attribute(svf))
+      sum(query(qf) * attribute(svf))
     }
     first-phase {
       expression: itemRawScore(stw)

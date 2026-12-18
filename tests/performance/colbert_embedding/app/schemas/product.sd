@@ -71,7 +71,7 @@ schema product {
 
     rank-profile max-sim-unpack inherits default {
         function unpack() {
-            expression: unpack_bits(attribute(colbert_embedding_packed))
+            unpack_bits(attribute(colbert_embedding_packed))
         }
 
         first-phase {

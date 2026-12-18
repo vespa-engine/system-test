@@ -22,7 +22,7 @@ schema hamming {
       }
     }
     function output_tensor() {
-      expression: hamming(query(qvector),attribute(docvector))
+      hamming(query(qvector),attribute(docvector))
     }
     summary-features: output_tensor
   }

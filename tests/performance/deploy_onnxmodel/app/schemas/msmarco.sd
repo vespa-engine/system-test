@@ -44,15 +44,15 @@ schema msmarco {
         }
 
         function input_ids() {
-            expression: tokenInputIds(128, query(input), attribute(tokens))
+            tokenInputIds(128, query(input), attribute(tokens))
         }
 
         function token_type_ids() {
-            expression: tokenTypeIds(128, query(input), attribute(tokens))
+            tokenTypeIds(128, query(input), attribute(tokens))
         }
 
         function attention_mask() {
-            expression: tokenAttentionMask(128, query(input), attribute(tokens))
+            tokenAttentionMask(128, query(input), attribute(tokens))
         }
 
         # Use BM25 as a first phase

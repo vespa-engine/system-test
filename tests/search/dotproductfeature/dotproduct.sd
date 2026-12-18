@@ -78,8 +78,8 @@ search dotproduct {
 
   rank-profile sum_dotproduct {
 
-    macro sum_dp () {
-      expression: dotProduct(a,x) + dotProduct(a,y) + dotProduct(a2,x) + dotProduct(a2,y) + dotProduct(b,x) + dotProduct(b,y) + dotProduct(b2,x) + dotProduct(b2,y) + dotProduct(i,vi) + dotProduct(i2,vi) + dotProduct(f,vf) + dotProduct(f2,vf) + dotProduct(l,vl) + dotProduct(l2,vl) + dotProduct(d,vd) + dotProduct(d2,vd) + dotProduct(fi,vfi) + dotProduct(fi2,vfi) + dotProduct(ff,vff) + dotProduct(ff2,vff) + dotProduct(fl,vfl) + dotProduct(fl2,vfl) + dotProduct(fd,vfd) + dotProduct(fd2,vfd)
+    function sum_dp () {
+      dotProduct(a,x) + dotProduct(a,y) + dotProduct(a2,x) + dotProduct(a2,y) + dotProduct(b,x) + dotProduct(b,y) + dotProduct(b2,x) + dotProduct(b2,y) + dotProduct(i,vi) + dotProduct(i2,vi) + dotProduct(f,vf) + dotProduct(f2,vf) + dotProduct(l,vl) + dotProduct(l2,vl) + dotProduct(d,vd) + dotProduct(d2,vd) + dotProduct(fi,vfi) + dotProduct(fi2,vfi) + dotProduct(ff,vff) + dotProduct(ff2,vff) + dotProduct(fl,vfl) + dotProduct(fl2,vfl) + dotProduct(fd,vfd) + dotProduct(fd2,vfd)
     }
 
     first-phase {
