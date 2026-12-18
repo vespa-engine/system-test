@@ -656,7 +656,7 @@ module TestBase
 
     # check that the hits are equal to the saved hits
     saved_result.hit.each_index do |i|
-      hit_message = explanationstring + "At hit #{i}"
+      hit_message = explanationstring + "At hit #{i} (base 0)"
       begin
         equal = saved_result.hit[i].check_equal(result.hit[i])
       rescue RuntimeError => e
@@ -689,7 +689,7 @@ module TestBase
         equal = false if saved_result.hit[i] != result.hit[i]
         if saved_result.hit[i] != result.hit[i]
           if verbose
-            puts "At hit #{i} in poll_compare:"
+            puts "At hit #{i} (base 0) in poll_compare:"
             puts "expected: " + saved_result.hit[i].to_s
             puts "actual: " + result.hit[i].to_s
           end
