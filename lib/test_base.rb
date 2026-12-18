@@ -656,7 +656,7 @@ module TestBase
 
     # check that the hits are equal to the saved hits
     saved_result.hit.each_index do |i|
-      hit_message = explanationstring + "At hit #{i} (base 0)"
+      hit_message = explanationstring + hit_description(saved_result.hit[i], i)
       begin
         equal = saved_result.hit[i].check_equal(result.hit[i])
       rescue RuntimeError => e
@@ -667,6 +667,17 @@ module TestBase
     end
     assert(Resultset.approx_cmp(saved_result.groupings, result.groupings, "groupings"),
            explanationstring + "different grouping results: expected >>>\n#{saved_result.json}\n<<< but got >>>\n#{result.json}\n<<<")
+  end
+
+  # Describes which hit a comparison is about: Its document id if it has one, its index otherwise.
+  # Must be called before comparing the hit, as comparison removes non-compared fields from it.
+  def hit_description(hit, index)
+    documentid = hit.field['documentid']
+    if documentid.nil? || documentid.to_s.empty?
+      "At hit #{index} (base 0)"
+    else
+      "At hit '#{documentid}'"
+    end
   end
 
   # Calls assert_result until the result matches expected result.
@@ -687,10 +698,11 @@ module TestBase
       result.sort_results_by(sort_field) if sort_field
       equal = false if saved_result.hitcount != result.hitcount
       saved_result.hit.each_index do |i|
+        hit_message = hit_description(saved_result.hit[i], i)
         equal = false if saved_result.hit[i] != result.hit[i]
         if saved_result.hit[i] != result.hit[i]
           if verbose
-            puts "At hit #{i} (base 0) in poll_compare:"
+            puts "#{hit_message} in poll_compare:"
             puts "expected: " + saved_result.hit[i].to_s
             puts "actual: " + result.hit[i].to_s
           end
