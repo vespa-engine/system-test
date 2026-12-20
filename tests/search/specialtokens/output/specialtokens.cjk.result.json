@@ -1,0 +1,43 @@
+{
+    "root": {
+        "id": "toplevel",
+        "relevance": 1.0,
+        "fields": {
+            "totalCount": 2
+        },
+        "coverage": {
+            "coverage": 100,
+            "documents": 19,
+            "full": true,
+            "nodes": 1,
+            "results": 1,
+            "resultsFull": 1
+        },
+        "children": [
+            {
+                "id": "id:test:specialtokens::specialtokens10",
+                "relevance": 0.38186238359951247,
+                "source": "search",
+                "fields": {
+                    "sddocname": "specialtokens",
+                    "jcontent": "<hi>索尼</hi>手机",
+                    "documentid": "id:test:specialtokens::specialtokens10",
+                    "id": "specialtokens10",
+                    "content": "索尼手机"
+                }
+            },
+            {
+                "id": "id:test:specialtokens::specialtokens9",
+                "relevance": 0.16343879032006287,
+                "source": "search",
+                "fields": {
+                    "sddocname": "specialtokens",
+                    "jcontent": "ab <hi>sony</hi>手机",
+                    "documentid": "id:test:specialtokens::specialtokens9",
+                    "id": "specialtokens9",
+                    "content": "ab sony手机"
+                }
+            }
+        ]
+    }
+}

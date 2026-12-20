@@ -1,6 +1,4 @@
-# -*- coding: utf-8 -*-
 # Copyright Vespa.ai. All rights reserved.
-# encoding: utf-8
 require 'indexed_only_search_test'
 
 class NGram < IndexedOnlySearchTest

@@ -1,0 +1,29 @@
+{
+  "root": {
+    "id": "toplevel",
+    "relevance": 1,
+    "fields": {
+      "totalCount": 1
+    },
+    "coverage": {
+      "coverage": 100,
+      "documents": 2,
+      "full": true,
+      "nodes": 1,
+      "results": 1,
+      "resultsFull": 1
+    },
+    "children": [
+      {
+        "id": "id:test:cn::zh-1",
+        "relevance": 0.34300225029200737,
+        "source": "search",
+        "fields": {
+          "sddocname": "cn",
+          "content": " <hi>光阴的故事</hi>\n\n词/曲：罗大佑\n\n春天的花开秋天的风以及<sep />风花雪月的诗句里我在年年的成长\n流水它带走<hi>光阴的故事</hi>改变了一个人\n就在那多愁善感<sep />",
+          "documentid": "id:test:cn::zh-1"
+        }
+      }
+    ]
+  }
+}

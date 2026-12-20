@@ -1,4 +1,5 @@
 # encoding: iso-8859-1
+# Copyright Vespa.ai. All rights reserved.
 require 'indexed_streaming_search_test'
 
 class EncodingTest < IndexedStreamingSearchTest
@@ -30,7 +31,7 @@ class EncodingTest < IndexedStreamingSearchTest
     puts("hit[0].description=" + result.hit[0].field["description"].to_s)
 
     # check that raw result contains correct text:
-    assert(result.xmldata.index(to_ascii_8bit("description\">Bjørnen spiser <hi>blåbær</hi> på en øy i nærheten.<")))
+    assert(result.xmldata.index(to_ascii_8bit("description\">Bjï¿½rnen spiser <hi>blï¿½bï¿½r</hi> pï¿½ en ï¿½y i nï¿½rheten.<")))
 
     # Check that it is converted correctly to UTF-8 by the XML parser.
     assert_equal(to_utf8("BjÃ¸rnen spiser <hi>blÃ¥bÃ¦r</hi> pÃ¥ en Ã¸y i nÃ¦rheten."), result.hit[0].field["description"])
@@ -46,7 +47,7 @@ class EncodingTest < IndexedStreamingSearchTest
     assert(result.xmldata.index("encoding=\"euc-jp\""))
     assert_equal("<hi>document2</hi> test", result.hit[0].field["title"])
     # check that raw result contains the iso-2022-jp text:
-    assert(result.xmldata.index(to_ascii_8bit("description\">¹áÀî¸©»º<")))
+    assert(result.xmldata.index(to_ascii_8bit("description\">ï¿½ï¿½ï¿½î¸©ï¿½ï¿½<")))
   end
 
 

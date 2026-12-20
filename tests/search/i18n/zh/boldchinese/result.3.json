@@ -1,0 +1,31 @@
+{
+    "root": {
+        "id": "toplevel",
+        "relevance": 1.0,
+        "fields": {
+            "totalCount": 1
+        },
+        "coverage": {
+            "coverage": 100,
+            "documents": 34,
+            "full": true,
+            "nodes": 1,
+            "results": 1,
+            "resultsFull": 1
+        },
+        "children": [
+            {
+                "id": "id:test:cjk::zh-4",
+                "relevance": 0.20916496286281447,
+                "source": "search",
+                "fields": {
+                    "sddocname": "cjk",
+                    "dyncontent": "<hi>可以有理由认为</hi>，<hi>现行各种规则都未能建立起</hi>“<hi>最终局面</hi>”<hi>的概念</hi>，因而<hi>都</hi>没有讲清怎样才算终局这样一个基本问题。",
+                    "content": "<hi>可以有理由认为</hi>，<hi>现行各种规则都未能建立起</hi>“<hi>最终局面</hi>”<hi>的概念</hi>，因而<hi>都</hi>没有讲清怎样才算终局这样一个基本问题。",
+                    "documentid": "id:test:cjk::zh-4",
+                    "url": "zh-4"
+                }
+            }
+        ]
+    }
+}
