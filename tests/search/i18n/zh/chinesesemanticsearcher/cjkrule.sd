@@ -1,0 +1,20 @@
+# Copyright Vespa.ai. All rights reserved.
+schema cjkrule {
+
+  document cjkrule {
+
+    field lang type string {
+      indexing: set_language
+    }
+
+    field title type string {
+      indexing: summary | index
+      rank-type: about
+    }
+
+  }
+  fieldset default {
+    fields: title
+  }
+
+}

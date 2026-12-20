@@ -1,0 +1,32 @@
+{
+    "root": {
+        "id": "toplevel",
+        "relevance": 1.0,
+        "fields": {
+            "totalCount": 1
+        },
+        "coverage": {
+            "coverage": 100,
+            "documents": 1,
+            "full": true,
+            "nodes": 1,
+            "results": 1,
+            "resultsFull": 1
+        },
+        "children": [
+            {
+                "id": "id:music:music::http://music.yahoo.com/metallica/BestOf",
+                "relevance": 0.31015154318728255,
+                "source": "search",
+                "fields": {
+                    "sddocname": "music",
+                    "title": "Yahoo! Knowledge c++",
+                    "content": "vespa<hi>.net</hi> <sep />Assistant vespa<hi>.net</hi> Commissioner<sep />",
+                    "documentid": "id:music:music::http://music.yahoo.com/metallica/BestOf",
+                    "year": 2001,
+                    "popularity": 200
+                }
+            }
+        ]
+    }
+}

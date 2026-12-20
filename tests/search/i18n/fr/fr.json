@@ -1,0 +1,14 @@
+[
+  {
+    "put": "id:fr:fr::1",
+    "fields": {
+      "content": "Jennifer Lopez"
+    }
+  },
+  {
+    "put": "id:fr:fr::2",
+    "fields": {
+      "content": "Jennifer López"
+    }
+  }
+]

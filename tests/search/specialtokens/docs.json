@@ -1,0 +1,21 @@
+[
+  {"id":"id:test:specialtokens::specialtokens0","fields":{"content":"A special token: staples","id":"specialtokens0"}},
+  {"id":"id:test:specialtokens::specialtokens1","fields":{"content":"c++ foo","id":"specialtokens1"}},
+  {"id":"id:test:specialtokens::specialtokens2","fields":{"content":"foo .net","id":"specialtokens2"}},
+  {"id":"id:test:specialtokens::specialtokens3","fields":{"content":"c foo net","id":"specialtokens3"}},
+  {"id":"id:test:specialtokens::specialtokens4","fields":{"content":"wal-mart foo","id":"specialtokens4"}},
+  {"id":"id:test:specialtokens::specialtokens5","fields":{"content":"walmart foo","id":"specialtokens5"}},
+  {"id":"id:test:specialtokens::specialtokens6","fields":{"content":"wal mart foo","id":"specialtokens6"}},
+  {"id":"id:test:specialtokens::specialtokens7","fields":{"content":"-索","id":"specialtokens7"}},
+  {"id":"id:test:specialtokens::specialtokens8","fields":{"content":"索","lang":"zh-hans","id":"specialtokens8"}},
+  {"id":"id:test:specialtokens::specialtokens9","fields":{"content":"ab sony手机","lang":"zh-hans","id":"specialtokens9"}},
+  {"id":"id:test:specialtokens::specialtokens10","fields":{"content":"索尼手机","lang":"zh-hans","id":"specialtokens10"}},
+  {"id":"id:test:specialtokens::specialtokens11","fields":{"content":"dvdplusminusr","lang":"english","id":"specialtokens11"}},
+  {"id":"id:test:specialtokens::specialtokens12","fields":{"content":"DVD+-R","lang":"english","id":"specialtokens12"}},
+  {"id":"id:test:specialtokens::specialtokens13","fields":{"content":"DVD±R","lang":"english","id":"specialtokens13"}},
+  {"id":"id:test:specialtokens::specialtokens14","fields":{"content":" token_with_space","lang":"english","id":"specialtokens14"}},
+  {"id":"id:test:specialtokens::specialtokens15","fields":{"content":"!token_with_exclamation","lang":"english","id":"specialtokens15"}},
+  {"id":"id:test:specialtokens::specialtokens16","fields":{"content":"&token_with_ampersand","lang":"english","id":"specialtokens16"}},
+  {"id":"id:test:specialtokens::specialtokens17","fields":{"content":"*token_with_asterisk","lang":"english","id":"specialtokens17"}},
+  {"id":"id:test:specialtokens::specialtokens18","fields":{"content":"TOKEN_IN_CAPITALS","lang":"english","id":"specialtokens18"}}
+]

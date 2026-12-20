@@ -1,0 +1,26 @@
+# Copyright Vespa.ai. All rights reserved.
+schema simple {
+  document simple {
+    field language type string {
+      indexing: set_language
+    }
+    field title type string {
+      indexing: summary | index
+      bolding: on
+    }
+    field description type string {
+      indexing: summary | index
+      summary: dynamic
+      bolding: on
+    }
+    field date type long {
+      indexing: summary | attribute
+    }
+    field surl type string {
+      indexing: summary
+    }
+  }
+  fieldset default {
+    fields: title, description
+  }
+}

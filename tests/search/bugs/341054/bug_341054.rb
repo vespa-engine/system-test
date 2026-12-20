@@ -1,7 +1,4 @@
-# coding: utf-8
 # Copyright Vespa.ai. All rights reserved.
-
-# encoding: utf-8
 require 'indexed_streaming_search_test'
 
 class Bug_341054 < IndexedStreamingSearchTest

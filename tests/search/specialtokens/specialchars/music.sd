@@ -1,0 +1,36 @@
+# Copyright Vespa.ai. All rights reserved.
+schema music {
+
+  document music {
+
+    field title type string {
+      indexing: summary | index
+      summary: dynamic
+    }
+
+    field content type string {
+      indexing: summary | index
+      summary: dynamic
+      bolding: on
+    }
+
+    field year type int {
+      indexing: summary | attribute
+    }
+
+    # Increase rank score of popular documents regardless of query
+    field popularity type int {
+      indexing: summary | attribute
+    }
+
+    field url type uri {
+      indexing: summary | index
+    }
+
+  }
+  fieldset default {
+    fields: title, content
+  }
+
+}
+
