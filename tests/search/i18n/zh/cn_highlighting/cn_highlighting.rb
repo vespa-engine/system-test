@@ -6,7 +6,7 @@ class CNHighlighting < IndexedOnlySearchTest
   def setup
     set_owner('arnej')
     set_description('Test of a particular highlighting behavior in Chinese language')
-    app = SearchApp.new.sd(selfdir+"cjk.sd")
+    app = SearchApp.new.sd(selfdir+"cn.sd")
     container = Container.new('container').search(Searching.new)
                   .docproc(DocumentProcessing.new)
                   .documentapi(ContainerDocumentApi.new)
