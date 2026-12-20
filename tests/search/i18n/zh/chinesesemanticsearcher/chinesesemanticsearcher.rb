@@ -6,7 +6,15 @@ class ChineseSemanticSearcher < IndexedOnlySearchTest
     def setup
       set_owner("bratseth")
       set_description("CJK test for semantics module")
-      deploy_app(SearchApp.new.sd(selfdir+"cjkrule.sd").rules_dir(selfdir+"rules"))
+      app = SearchApp.new.sd(selfdir+"cjkrule.sd").rules_dir(selfdir+"rules")
+      container = Container.new('container').search(Searching.new)
+                    .docproc(DocumentProcessing.new)
+                    .documentapi(ContainerDocumentApi.new)
+                    .config(ConfigOverride.new('ai.vespa.opennlp.open-nlp').
+                            add('cjk', 'true').
+                            add('createCjkGrams', 'true'))
+      app.container(container)
+      deploy_app(app)
       start
     end
 

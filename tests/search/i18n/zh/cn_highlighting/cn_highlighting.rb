@@ -6,7 +6,15 @@ class CNHighlighting < IndexedOnlySearchTest
   def setup
     set_owner('arnej')
     set_description('Test of a particular highlighting behavior in Chinese language')
-    deploy_app(SearchApp.new.sd(selfdir+'cn.sd'))
+    app = SearchApp.new.sd(selfdir+"cjk.sd")
+    container = Container.new('container').search(Searching.new)
+                  .docproc(DocumentProcessing.new)
+                  .documentapi(ContainerDocumentApi.new)
+                  .config(ConfigOverride.new('ai.vespa.opennlp.open-nlp').
+                          add('cjk', 'true').
+                          add('createCjkGrams', 'true'))
+    app.container(container)
+    deploy_app(app)
     start
   end
 

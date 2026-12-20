@@ -4,7 +4,7 @@ require 'indexed_only_search_test'
 class DynTeaserCjkQueries < IndexedOnlySearchTest
 
   def setup
-    set_owner("geirst")
+    set_owner("bratseth")
     set_description("Test of dynamic teaser support when using CJK queries.")
     @debug_log_enabled = false
   end
@@ -27,7 +27,15 @@ class DynTeaserCjkQueries < IndexedOnlySearchTest
   end
 
   def test_dyn_teaser_cjk_queries
-    deploy_app(SearchApp.new.sd(selfdir+"cjk.sd"))
+    app = SearchApp.new.sd(selfdir+"cjk.sd")
+    container = Container.new('container').search(Searching.new)
+                  .docproc(DocumentProcessing.new)
+                  .documentapi(ContainerDocumentApi.new)
+                  .config(ConfigOverride.new('ai.vespa.opennlp.open-nlp').
+                          add('cjk', 'true').
+                          add('createCjkGrams', 'true'))
+    app.container(container)
+    deploy_app(app)
     start
     enable_dyn_teaser_debug_logging if @debug_log_enabled
 

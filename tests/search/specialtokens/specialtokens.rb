@@ -5,7 +5,7 @@ class SpecialTokens < IndexedOnlySearchTest
 
   def setup
     set_owner("hmusum")
-    deploy_app(SearchApp.new.
+    app = SearchApp.new.
                sd("#{selfdir}/specialtokens.sd").
                config(ConfigOverride.new("vespa.configdefinition.specialtokens").
                       add(ArrayConfig.new("tokenlist").
@@ -29,7 +29,15 @@ class SpecialTokens < IndexedOnlySearchTest
                               add(12, ConfigValue.new("token", "<![CDATA[&]]>")).
                               add(12, ConfigValue.new("replace", "and")).
                               add(13, ConfigValue.new("token", "TOKEN_IN_CAPITALS")).
-                              add(14, ConfigValue.new("token", "staples"))))))
+                              add(14, ConfigValue.new("token", "staples")))))
+    container = Container.new('container').search(Searching.new)
+                  .docproc(DocumentProcessing.new)
+                  .documentapi(ContainerDocumentApi.new)
+                  .config(ConfigOverride.new('ai.vespa.opennlp.open-nlp').
+                          add('cjk', 'true').
+                          add('createCjkGrams', 'true'))
+    app.container(container)
+    deploy_app(app)
     start
   end
 

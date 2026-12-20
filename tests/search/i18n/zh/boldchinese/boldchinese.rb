@@ -6,7 +6,15 @@ class BoldChinese < IndexedOnlySearchTest
   def setup
     set_owner("hmusum")
     set_description("Test bolding (Highlighting of query-terms)")
-    deploy_app(SearchApp.new.sd(selfdir+"cjk.sd"))
+    app = SearchApp.new.sd(selfdir+"cjk.sd")
+    container = Container.new('container').search(Searching.new)
+                  .docproc(DocumentProcessing.new)
+                  .documentapi(ContainerDocumentApi.new)
+                  .config(ConfigOverride.new('ai.vespa.opennlp.open-nlp').
+                          add('cjk', 'true').
+                          add('createCjkGrams', 'true'))
+    app.container(container)
+    deploy_app(app)
     start
   end
 
