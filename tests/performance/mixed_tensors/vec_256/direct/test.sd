@@ -14,8 +14,8 @@ schema test inherits base {
     first-phase {
       expression: max_score
     }
-    macro inline select_model() {
-      expression: attribute(model)
+    function inline select_model() {
+      attribute(model)
     }
   }
   rank-profile multi_model_early_reduce inherits base_profile {
@@ -23,8 +23,8 @@ schema test inherits base {
       expression: max_score
     }
     # result: tensor(cat{},vec[256]), the selected model from the mixed tensor based on query(q_model).
-    macro inline select_model() {
-      expression: reduce(query(q_model) * attribute(models), sum, model)
+    function inline select_model() {
+      reduce(query(q_model) * attribute(models), sum, model)
     }
   }
   rank-profile multi_model_late_reduce inherits base_profile {
@@ -32,8 +32,8 @@ schema test inherits base {
       expression: max_score
     }
     # result: tensor(model{},cat{},vec[256]), the selected model from the mixed tensor based on query(q_model).
-    macro inline select_model() {
-      expression: query(q_model) * attribute(models)
+    function inline select_model() {
+      query(q_model) * attribute(models)
     }
   }
 }

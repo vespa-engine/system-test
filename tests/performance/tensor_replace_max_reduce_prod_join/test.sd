@@ -24,14 +24,12 @@ schema test {
 
     rank-profile with_replacement {
         function calc() {
-            expression {
-                reduce(
-                    tensorFromLabels(attribute(longarray), x)
-                    *
-                    tensorFromWeightedSet(query(weights), x),
-                    max
-                )
-            }
+            reduce(
+                tensorFromLabels(attribute(longarray), x)
+                *
+                tensorFromWeightedSet(query(weights), x),
+                max
+            )
         }
         first-phase {
             expression: calc / 10000
@@ -40,14 +38,12 @@ schema test {
 
     rank-profile without_replacement {
         function calc() {
-            expression {
-                reduce(
-                    tensorFromLabels(attribute(longarray), x)
-                    *
-                    tensorFromWeightedSet(query(weights), x),
-                    max
-                ) / 10000
-            }
+            reduce(
+                tensorFromLabels(attribute(longarray), x)
+                *
+                tensorFromWeightedSet(query(weights), x),
+                max
+            ) / 10000
         }
         first-phase {
             expression: calc
@@ -56,14 +52,12 @@ schema test {
 
     rank-profile halfmodern {
         function calc() {
-            expression {
-                reduce(
-                    attribute(strten)
-                    *
-                    tensorFromWeightedSet(query(weights), x),
-                    max
-                ) / 10000
-            }
+            reduce(
+                attribute(strten)
+                *
+                tensorFromWeightedSet(query(weights), x),
+                max
+            ) / 10000
         }
         first-phase {
             expression: calc
@@ -72,14 +66,12 @@ schema test {
 
     rank-profile halfmoderndirect {
         function calc() {
-            expression {
-                reduce(
-                    attribute(strtendirect)
-                    *
-                    tensorFromWeightedSet(query(weights), x),
-                    max
-                ) / 10000
-            }
+            reduce(
+                attribute(strtendirect)
+                *
+                tensorFromWeightedSet(query(weights), x),
+                max
+            ) / 10000
         }
         first-phase {
             expression: calc
@@ -91,12 +83,10 @@ schema test {
             query(qwten) tensor(x{})
         }
         function calc() {
-            expression {
-                reduce(
-                    attribute(strtendirect) * query(qwten),
-                    max
-                ) / 10000
-            }
+            reduce(
+                attribute(strtendirect) * query(qwten),
+                max
+            ) / 10000
         }
         first-phase {
             expression: calc

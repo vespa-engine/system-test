@@ -19,16 +19,16 @@ search tinybert {
 
     rank-profile vespabert inherits default {
         function input_ids() {
-            expression: attribute(field_input_ids)
+            attribute(field_input_ids)
         }
         function token_type_ids() {
-            expression: attribute(field_token_type_ids)
+            attribute(field_token_type_ids)
         }
         function attention_mask() {
-            expression: attribute(field_attention_mask)
+            attribute(field_attention_mask)
         }
         function runbert() {
-            expression: onnx_vespa("tinybert.onnx", "default", "output_0")
+            onnx_vespa("tinybert.onnx", "default", "output_0")
         }
         first-phase {
             expression: sum(runbert)
@@ -44,13 +44,13 @@ search tinybert {
 
     rank-profile onnxbert {
         function my_input_ids() {
-            expression: cell_cast(attribute(field_input_ids),double)
+            cell_cast(attribute(field_input_ids),double)
         }
         function my_token_type_ids() {
-            expression: cell_cast(attribute(field_token_type_ids),double)
+            cell_cast(attribute(field_token_type_ids),double)
         }
         function my_attention_mask() {
-            expression: cell_cast(attribute(field_attention_mask),double)
+            cell_cast(attribute(field_attention_mask),double)
         }
         first-phase {
             expression: sum(onnxModel(tinybert, "output_0"))
@@ -68,13 +68,13 @@ search tinybert {
 
     rank-profile globalonnxbert {
         function my_input_ids() {
-            expression: cell_cast(attribute(field_input_ids),double)
+            cell_cast(attribute(field_input_ids),double)
         }
         function my_token_type_ids() {
-            expression: cell_cast(attribute(field_token_type_ids),double)
+            cell_cast(attribute(field_token_type_ids),double)
         }
         function my_attention_mask() {
-            expression: cell_cast(attribute(field_attention_mask),double)
+            cell_cast(attribute(field_attention_mask),double)
         }
         global-phase {
             expression: sum(onnxModel(tinybert, "output_0"))

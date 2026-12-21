@@ -8,8 +8,8 @@ schema summarymacro {
     first-phase {
       expression: fieldMatch(title) + used
     }
-    macro used() {
-       expression: 5
+    function used() {
+       5
     }
     summary-features: rankingExpression(used)
   }
@@ -18,12 +18,12 @@ schema summarymacro {
       expression: fieldMatch(title)
     }
 
-    macro unused1() {
-       expression: 5
+    function unused1() {
+       5
     }
 
-    macro unused2() {
-      expression: 4*rankingExpression(unused1)
+    function unused2() {
+      4*rankingExpression(unused1)
     }
     summary-features: unused2
   }
@@ -40,8 +40,8 @@ schema summarymacro {
       expression: 5*rankingExpression(unused3)
     }
 
-    macro unused3() {
-      expression: 6*rankingExpression(unused1)
+    function unused3() {
+      6*rankingExpression(unused1)
     }
 
     first-phase {

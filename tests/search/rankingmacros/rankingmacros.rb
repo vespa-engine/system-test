@@ -14,7 +14,7 @@ class RankingMacros < IndexedStreamingSearchTest
   end
 
   def test_macros
-    set_description("Test macro snippets in rank expression")
+    set_description("Test function snippets in rank expression")
     deploy_app(SearchApp.new.sd("#{selfdir}/rankingmacros.sd"))
     start
     feed_and_wait_for_docs("rankingmacros", 1, :file => selfdir+"rankingmacros.json")

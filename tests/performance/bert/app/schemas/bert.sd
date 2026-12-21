@@ -20,16 +20,16 @@ search bert {
 
     rank-profile vespabert inherits default {
         function unique_ids_raw_output___9() {
-            expression: attribute(field_unique_ids)
+            attribute(field_unique_ids)
         }
         function input_ids() {
-            expression: attribute(field_input_ids)
+            attribute(field_input_ids)
         }
         function input_mask() {
-            expression: attribute(field_input_mask)
+            attribute(field_input_mask)
         }
         function segment_ids() {
-            expression: attribute(field_segment_ids)
+            attribute(field_segment_ids)
         }
         first-phase {
             expression: sum(onnx_vespa("bertsquad8.onnx", "default", "unstack"))

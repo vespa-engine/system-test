@@ -56,8 +56,8 @@ schema mp3 {
 
     #Use the rating of a track normalized against the total number of ratings
     rank-profile ratingnormalized inherits default {
-        macro normalized() {
-            expression: attribute(rating)/attribute(nraters)
+        function normalized() {
+            attribute(rating)/attribute(nraters)
         }
         first-phase {
             expression {
@@ -69,8 +69,8 @@ schema mp3 {
 
     #
     rank-profile ratingnormalizeddropcold inherits default {
-        macro normalized() {
-            expression: attribute(rating)/attribute(nraters)
+        function normalized() {
+            attribute(rating)/attribute(nraters)
         }
         first-phase {
             rank-score-drop-limit: -1.0
@@ -81,8 +81,8 @@ schema mp3 {
     }
 
     rank-profile livescore inherits default {
-        macro normalized() {
-            expression: attribute(rating)/attribute(nraters)
+        function normalized() {
+            attribute(rating)/attribute(nraters)
         }
         first-phase {
             rank-score-drop-limit: -1.0

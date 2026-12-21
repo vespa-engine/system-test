@@ -27,16 +27,16 @@ schema lightgbm {
     rank-profile default inherits default {
 
         function inline numerical_1() {
-            expression: attribute(num_1)
+            attribute(num_1)
         }
         function inline numerical_2() {
-            expression: attribute(num_2)
+            attribute(num_2)
         }
         function inline categorical_1() {
-            expression: attribute(cat_1)
+            attribute(cat_1)
         }
         function inline categorical_2() {
-            expression: attribute(cat_2)
+            attribute(cat_2)
         }
 
         first-phase {

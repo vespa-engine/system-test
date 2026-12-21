@@ -35,7 +35,7 @@ schema test {
       query(vec) tensor(y[2])
     }
     function score_per_x() {
-      expression: reduce(query(mix) * constant(model) * attribute(mixed), sum, y)
+      reduce(query(mix) * constant(model) * attribute(mixed), sum, y)
     }
     first-phase {
       expression: attribute(order)

@@ -93,7 +93,7 @@ schema test {
     }
     rank-profile default {
         function tk5vs() {
-            expression: tensorFromStructs(attribute(sk5v), k1, k2, k3, k4, k5, v, float)
+            tensorFromStructs(attribute(sk5v), k1, k2, k3, k4, k5, v, float)
         }
         first-phase {
             expression: nativeRank(title)
@@ -104,25 +104,25 @@ schema test {
     }
     rank-profile combine2keys {
         function tsm() {
-            expression: tensorFromStructs(attribute(smap), key, value, float)
+            tensorFromStructs(attribute(smap), key, value, float)
         }
         function tim() {
-            expression: tensorFromStructs(attribute(imap), key, value, float)
+            tensorFromStructs(attribute(imap), key, value, float)
         }
         function tkvs() {
-            expression: tensorFromStructs(attribute(skv), k, v, float)
+            tensorFromStructs(attribute(skv), k, v, float)
         }
         function tk2vs() {
-            expression: tensorFromStructs(attribute(sk2v), k1, k2, v, float)
+            tensorFromStructs(attribute(sk2v), k1, k2, v, float)
         }
         function c1() {
-            expression: rename(tsm*tim, key, k)
+            rename(tsm*tim, key, k)
         }
         function c2() {
-            expression: rename(c1*tkvs, k, k1)
+            rename(c1*tkvs, k, k1)
         }
         function c3() {
-            expression: reduce(c2*tk2vs, max, k1)
+            reduce(c2*tk2vs, max, k1)
         }
         first-phase {
             expression: reduce(c3, sum, k2)

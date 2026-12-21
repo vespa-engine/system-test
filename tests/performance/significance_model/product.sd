@@ -30,7 +30,7 @@ schema product {
 
   rank-profile bm25 {
     function best_bm25() {
-      expression: max(bm25(title), bm25(description))
+      max(bm25(title), bm25(description))
     }
     first-phase {
       expression: best_bm25

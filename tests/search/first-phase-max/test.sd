@@ -23,13 +23,13 @@ schema test {
 
   rank-profile dynamic_threshold {
     function raw_second_phase() {
-      expression: attribute(order) * 2
+      attribute(order) * 2
     }
     function relative_threshold() {
-      expression: 0.7 * firstPhaseMax
+      0.7 * firstPhaseMax
     }
     function gated() {
-      expression: if (attribute(order) >= relative_threshold, raw_second_phase, -1)
+      if (attribute(order) >= relative_threshold, raw_second_phase, -1)
     }
     first-phase {
       expression: attribute(order)

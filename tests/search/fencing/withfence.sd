@@ -49,10 +49,10 @@ schema withfence {
 
   rank-profile center inherits default {
     function distanceInMeters() {
-        expression: distance(center)*0.1109462521
+        distance(center)*0.1109462521
     }
     function maybepenalty() {
-      expression: if(distanceInMeters > attribute(fenceradius), 1.0e33, 0)
+      if(distanceInMeters > attribute(fenceradius), 1.0e33, 0)
     }
     first-phase {
       expression: attribute(order) - maybepenalty
@@ -62,13 +62,13 @@ schema withfence {
 
   rank-profile maybe inherits default {
     function distanceInMeters() {
-        expression: distance(maybecenter)*0.1109462521
+        distance(maybecenter)*0.1109462521
     }
     function maybedistance() {
-      expression: if((attribute(maybecenter_zcurve).count > 0), distanceInMeters, 0)
+      if((attribute(maybecenter_zcurve).count > 0), distanceInMeters, 0)
     }
     function maybepenalty() {
-      expression: if((maybedistance > attribute(fenceradius)), 1.0e33, 0)
+      if((maybedistance > attribute(fenceradius)), 1.0e33, 0)
     }
     first-phase {
       expression: attribute(order) - maybepenalty
@@ -93,13 +93,13 @@ schema withfence {
 
   rank-profile foryql inherits withraw {
     function distanceInMeters() {
-        expression: distance(label,foobar)*1000
+        distance(label,foobar)*1000
     }
     function maybedistance() {
-      expression: if ((attribute(maybecenter_zcurve).count > 0), distanceInMeters, 0)
+      if ((attribute(maybecenter_zcurve).count > 0), distanceInMeters, 0)
     }
     function maybepenalty() {
-      expression: if ((maybedistance > attribute(fenceradius)), 1.0e33, 0)
+      if ((maybedistance > attribute(fenceradius)), 1.0e33, 0)
     }
     first-phase {
       expression: attribute(order) - maybepenalty
