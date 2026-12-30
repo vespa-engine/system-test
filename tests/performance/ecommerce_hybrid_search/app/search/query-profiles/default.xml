@@ -1,3 +1,5 @@
 <query-profile id="default">
     <field name="model.language">en</field>
+    <!-- Treat the query as plain words, without query syntax. This matches 'multi_match' in the ES queries. -->
+    <field name="model.type">linguistics</field>
 </query-profile>
