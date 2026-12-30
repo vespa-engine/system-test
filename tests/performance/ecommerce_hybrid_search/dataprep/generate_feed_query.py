@@ -365,6 +365,7 @@ def save_es_query_files_from_df(
     base_parameters = {
         "size": 10,
         "_source": False,
+        "track_total_hits": 100,  # Default is 10000, which delays dynamic pruning.
     }
     # Generate list of queries
     queries = df["title"].apply(title_to_query).tolist()
