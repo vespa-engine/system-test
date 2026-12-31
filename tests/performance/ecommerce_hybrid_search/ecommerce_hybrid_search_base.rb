@@ -17,7 +17,7 @@ class EcommerceHybridSearchTestBase < PerformanceTest
     end
   end
 
-  def download_file(file_name, vespa_node, url="https://data.vespa-cloud.com/tests/performance/ecommerce_hybrid_search")
+  def download_file(file_name, vespa_node, url="https://data.vespa-cloud.com/tests/performance/ecommerce_hybrid_search_esci")
     if File.exist?(selfdir + file_name)
       # Place the file in the test directory to avoid downloading during manual testing.
       puts "Using local file: #{file_name}"

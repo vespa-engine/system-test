@@ -5,7 +5,6 @@ import logging
 import argparse
 from pathlib import Path
 from enum import Enum
-import re
 import struct
 import tqdm
 
@@ -69,25 +68,8 @@ def parse_args():
     return args.num_samples
 
 def load_parquet_file(basefile_path: str) -> pd.DataFrame:
-    try:
-        df = pd.read_parquet(basefile_path)
-        logging.info(f"Loaded {basefile_path} with {len(df)} records")
-        return df
-    except FileNotFoundError:
-        logging.error(f"File {basefile_path} not found")
-        return pd.DataFrame()
-
-def clean_and_prepare_df(df: pd.DataFrame) -> pd.DataFrame:
-    df = df.drop_duplicates(subset=["title", "description"])
-    # Reset index to integer values
-    df.reset_index(drop=True, inplace=True)
-    # Set index to id column (use .loc to avoid SettingWithCopyWarning)
-    df.loc[:, "id"] = df.index
-    # assert (
-    #     df["description"].str.strip().eq("").sum() == 0
-    # ), "Empty strings in descriptions"
-    assert df["id"].duplicated().sum() == 0, "Duplicated IDs found"
-    assert df.isnull().sum().sum() == 0, "NaN values found in DataFrame"
+    df = pd.read_parquet(basefile_path)
+    logging.info(f"Loaded {basefile_path} with {len(df)} records")
     return df
 
 
@@ -119,7 +101,6 @@ def vespa_feed_fields(row, hex_format: bool, weak_and_only: bool):
             "category": row["category"],
             "description": row["description"],
             "price": row["price"],
-            "average_rating": row["average_rating"],
             "embedding": vespa_feed_embedding(row["embedding"], hex_format),
         }
 
@@ -179,7 +160,6 @@ def save_es_feed_file(df: pd.DataFrame, file_name: Path) -> None:
                     "category": row["category"],
                     "description": row["description"],
                     "price": row["price"],
-                    "average_rating": row["average_rating"],
                     "embedding": row["embedding"].tolist(),
                 }
                 doc_json = json.dumps(doc_data, ensure_ascii=True) + "\n"
@@ -210,35 +190,14 @@ def save_es_update_file(df: pd.DataFrame, file_name: Path) -> None:
     logging.info(f"Elasticsearch update file saved to {file_name}")
 
 
-def title_to_query(title: str) -> str:
-    # If the title is more than 8 words, use the first 8 words.
-    # If it is less than 8 words, use the whole title.
-    return " ".join(title.split()[:8])
-
-
-def remove_quote_chars(query: str) -> str:
-    """Should remove both single and double quotes from the query."""
-    # Use regex compiled for performance
-    remove_double_quotes = re.compile(r'"')
-    remove_single_quotes = re.compile(r"'")
-    return remove_double_quotes.sub("", remove_single_quotes.sub("", query))
-
-
 def write_queries_to_file(queries: list, endpoint: str, query_save_path: Path) -> None:
     # Write alternating lines to data (endpoint, request) as needed by vespa-fbench.
     data = ""
     for query in queries:
         data += endpoint + "\n"
         data += json.dumps(query, ensure_ascii=True) + "\n"
-    if len(queries) < 1000:
-        with open(query_save_path.with_suffix(""), "w") as f:
-            f.write(data)
-        return
-    else:
-        cctx = zstd.ZstdCompressor()
-        compressed_data = cctx.compress(data.encode("utf-8"))
-        with open(query_save_path, "wb") as f:
-            f.write(compressed_data)
+    with open(query_save_path, "w") as f:
+        f.write(data)
 
 
 def vespa_yql(query_type: QueryTypeEnum, category: str) -> str:
@@ -254,7 +213,6 @@ def vespa_yql(query_type: QueryTypeEnum, category: str) -> str:
 def save_vespa_query_files_from_df(
     df: pd.DataFrame,
     query_save_path: Path,
-    num_queries: int,
     query_type: QueryTypeEnum = QueryTypeEnum.WEAK_AND,
     category_filter: bool = True
 ) -> None:
@@ -263,27 +221,20 @@ def save_vespa_query_files_from_df(
     """
     logging.info(f"Generating Vespa {query_type}{' filter' if category_filter else ''} queries")
     endpoint = "/search/"
-    # Validate number of queries requested is less than the total number of samples
-    if num_queries > len(df):
-        raise ValueError(
-            "Number of queries requested is greater than the total number of samples available."
-        )
-    # Sample the dataframe set random state for reproducibility
-    df = df.sample(num_queries, random_state=42)
     base_parameters = {
         "presentation.summary": "minimal",
         "hits": 10,
     }
     # Generate list of queries
-    queries = df["title"].apply(title_to_query).tolist()
-    categories = df["category"].tolist() if category_filter else [None] * num_queries
+    queries = df["query"].tolist()
+    categories = df["category"].tolist() if category_filter else [None] * len(df)
     if query_type == QueryTypeEnum.WEAK_AND:
         full_queries = [
             {
                 "yql": vespa_yql(query_type, category),
                 **base_parameters,
                 "ranking.profile": "bm25",
-                "query": remove_quote_chars(query)
+                "query": query
             }
             for query, category in zip(queries, categories)
         ]
@@ -305,7 +256,7 @@ def save_vespa_query_files_from_df(
                     "yql": vespa_yql(query_type, category),
                     **base_parameters,
                     "ranking.profile": "hybrid",
-                    "query": remove_quote_chars(query),
+                    "query": query,
                     "input.query(q_embedding)": embedding.tolist(),
                 }
                 for query, category, embedding in zip(queries, categories, embeddings)
@@ -316,7 +267,7 @@ def save_vespa_query_files_from_df(
 def es_query(query: str, category: str) -> dict:
     multi_match = {
         "multi_match": {
-            "query": remove_quote_chars(query),
+            "query": query,
             "fields": ["title", "description"],
             "type": "best_fields"
         }
@@ -346,7 +297,6 @@ def es_knn(embedding, category: str) -> dict:
 def save_es_query_files_from_df(
     df: pd.DataFrame,
     query_save_path: Path,
-    num_queries: int,
     query_type: QueryTypeEnum = QueryTypeEnum.WEAK_AND,
     category_filter: bool = False
 ) -> None:
@@ -355,21 +305,14 @@ def save_es_query_files_from_df(
     """
     logging.info(f"Generating Elasticsearch {query_type}{' filter' if category_filter else ''} queries")
     endpoint = "/" + ES_INDEX + "/_search/"
-    # Validate number of queries requested is less than the total number of samples
-    if num_queries > len(df):
-        raise ValueError(
-            "Number of queries requested is greater than the total number of samples available."
-        )
-    # Sample the dataframe set random state for reproducibility
-    df = df.sample(num_queries, random_state=42)
     base_parameters = {
         "size": 10,
         "_source": False,
         "track_total_hits": 100,  # Default is 10000, which delays dynamic pruning.
     }
     # Generate list of queries
-    queries = df["title"].apply(title_to_query).tolist()
-    categories = df["category"].tolist() if category_filter else [None] * num_queries
+    queries = df["query"].tolist()
+    categories = df["category"].tolist() if category_filter else [None] * len(df)
     if query_type == QueryTypeEnum.WEAK_AND:
         full_queries = [
             {
@@ -404,7 +347,7 @@ def queries_save_path(system: str, query_type: QueryTypeEnum, category_filter: b
         filter_str = "-filter" if category_filter else ""
         save_path = (
                 Path(FINAL_DIR)
-                / f"{system}_queries-{query_type}{filter_str}-{shorthand_queries}.json.zst"
+                / f"{system}_queries-{query_type}{filter_str}-{shorthand_queries}.json"
         )
         return save_path
 
@@ -414,8 +357,14 @@ def main():
     parser.add_argument(
         "--basefile_path",
         type=str,
-        default=OUTPUT_DIR + "ecommerce-5M.parquet",
-        help="Path to the parquet file to be loaded",
+        default=OUTPUT_DIR + "products.parquet",
+        help="Path to the parquet file with products",
+    )
+    parser.add_argument(
+        "--queries_path",
+        type=str,
+        default=OUTPUT_DIR + "queries.parquet",
+        help="Path to the parquet file with queries",
     )
     parser.add_argument(
         "--mode",
@@ -448,18 +397,10 @@ def main():
     args = parser.parse_args()
     num_samples = args.num_samples
     num_queries = args.num_queries
-    basefile_path = args.basefile_path
-    logging.info(f"Loading data from {basefile_path}")
-    df = load_parquet_file(basefile_path)
-    logging.info(f"Loaded {len(df)} records")
-    df = clean_and_prepare_df(df)
-    logging.info(f"After clean and prepare: {len(df)} records")
+    df = load_parquet_file(args.basefile_path)
     if num_samples > len(df):
-        raise ValueError(
-            f"Number of samples requested is greater than the total number of samples available: {len(df)}"
-        )
+        raise ValueError(f"{num_samples} products requested, but only {len(df)} are available")
     df = df.iloc[:num_samples]
-    df = df.sample(num_samples, random_state=42)
     shorthand_samples = human_readable_number(num_samples)
     weak_and_only = args.weak_and_only
     if args.mode in ["feed", "all"]:
@@ -476,17 +417,21 @@ def main():
         save_es_update_file(df, es_save_path)
     if args.mode in ["query", "all"]:
         logging.info("Preparing query files...")
+        queries = load_parquet_file(args.queries_path)
+        if num_queries > len(queries):
+            raise ValueError(f"{num_queries} queries requested, but only {len(queries)} are available")
+        queries = queries.iloc[:num_queries]
         shorthand_queries = human_readable_number(num_queries)
         if weak_and_only:
             vespa_save_path = queries_save_path("vespa", QueryTypeEnum.WEAK_AND, False, shorthand_queries)
-            save_vespa_query_files_from_df(df, vespa_save_path, num_queries, QueryTypeEnum.WEAK_AND, False)
+            save_vespa_query_files_from_df(queries, vespa_save_path, QueryTypeEnum.WEAK_AND, False)
         else:
             for query_type in QueryTypeEnum:
                 for category_filter in [False, True]:
                     vespa_save_path = queries_save_path("vespa", query_type, category_filter, shorthand_queries)
-                    save_vespa_query_files_from_df(df, vespa_save_path, num_queries, query_type, category_filter)
+                    save_vespa_query_files_from_df(queries, vespa_save_path, query_type, category_filter)
                     es_save_path = queries_save_path("es", query_type, category_filter, shorthand_queries)
-                    save_es_query_files_from_df(df, es_save_path, num_queries, query_type, category_filter)
+                    save_es_query_files_from_df(queries, es_save_path, query_type, category_filter)
 
 
 if __name__ == "__main__":

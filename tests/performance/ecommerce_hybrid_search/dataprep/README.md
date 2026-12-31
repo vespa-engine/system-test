@@ -1,33 +1,37 @@
 # Dataprep
 
 This folder contains the scripts to prepare the data for the hybrid search benchmark.
-The data is based on this dataset: https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023.
+The data is based on the US products and queries from Amazon's Shopping Queries Dataset (ESCI): https://github.com/amazon-science/esci-data.
+It is licensed under Apache-2.0, Copyright Amazon.com, Inc. or its affiliates.
 
 The dataset preparation is done in two steps:
 
-1. `download_and_prep.py`: Downloads the dataset for all categories, performs preprocessing, and adds embeddings. Saves a concatenated .parquet file with all categories.
-2. `generate_feed_query.py`: Generates feed, update and query files for Vespa and Elasticsearch from the concatenated .parquet file.
+1. `download_and_prep.py`: Downloads the dataset, and creates one .parquet file with products and one with queries, including embeddings.
+2. `generate_feed_query.py`: Generates feed, update and query files for Vespa and Elasticsearch from the .parquet files.
 
 ## Overview
 
-Broadly speaking, the data preparation involves the following steps:
+### Products
 
-1. Download the dataset
-2. Preprocess the dataset
-   1. Filter out the columns that are not needed
-   2. Impute random prices for missing prices.
-   3. Column renaming and type conversion.
-   4. Clean description (strip brackets and convert to string).
-3. Creating embeddings
-   1. Using [snowflake-arctic-embed-xs](https://huggingface.co/Snowflake/snowflake-arctic-embed-xs) model.
+1. Strip HTML, control characters and extra whitespace.
+2. Use the bullet points as `description`, or the product description if there are no bullet points.
+3. Drop products without title or description, and duplicates.
+4. Sample 1M products.
+5. Create embeddings.
+   1. Using the 384-dimensional [snowflake-arctic-embed-xs](https://huggingface.co/Snowflake/snowflake-arctic-embed-xs) model.
    2. Make sure torch is installed with mps-accelerator support, see https://huggingface.co/docs/accelerate/en/usage_guides/mps
    3. Prompt: `Item: Title: {title} Description: {description}`
-   4. 386-dimensional embeddings are generated.
-4. Postprocessing
-   1. Save the dataset per category to disk.
-   2. Concatenate all categories to a single .parquet file.
+6. Assign a category to each product, as ESCI doesn't have any. See `categories.py` for how this works.
+   The 10% with the least certain category get the category `other`.
+7. Add a random price, which is only used by the update test.
 
-After this, all feed, update and query files are generated from the concatenated .parquet file with the `generate_feed_query.py` script.
+### Queries
+
+1. Use the queries in the test split. The train split is used when assigning categories.
+2. Keep the queries with at least 3 exact matches among the products, where at least 75% of them have the same category.
+   This category is used as filter.
+3. Sample 10k queries. The query text is used as is.
+4. Create embeddings, using the prompt `Represent this sentence for searching relevant passages: {query}`.
 
 ## Prepare the environment
 
@@ -55,23 +59,29 @@ python download_and_prep.py
 ```
 
 to download and prepare the data.
-Note that this script will take several hours to run, as it needs to download the dataset and generate embeddings for each product.
-To only run on a subset, the easiest way is to modify the `categories` list in the script.
+Note that this script will take a few hours to run, as it needs to generate embeddings for each product.
+If it is interrupted, run it again to continue with the remaining embeddings.
+On a Mac, GPU memory use grows with each chunk of 50k products, and the script can be killed (seen with 36 GB of memory).
+If so, also run it again to continue. This can take several restarts for 1M products.
+Use `--num_products` and `--num_queries` to create a smaller dataset.
 
-Running the script will download and save the intermediate files to an `output-data` folder relative to this script.
-The model will be downloaded and cached to `model_cache` folder relative to this script.
-The final output will be saved to `output-data/ecommerce-{num_rows}.parquet`.
+Running the script will download and save the dataset (1.2 GB) and the embeddings to an `output-data` folder relative to this script.
+The models will be downloaded and cached to `model_cache` folder relative to this script.
+The final output will be saved to `output-data/products.parquet` and `output-data/queries.parquet`.
+
+The versions of the dataset and the models are pinned and all sampling uses fixed seeds.
+The embeddings can still differ slightly between machines, so the files used by the tests are the ones uploaded to
+`https://data.vespa-cloud.com/tests/performance/ecommerce_hybrid_search_esci`.
 
 ### generate_feed_query.py
 
 After the data is prepared, you can run:
 
 ```bash
-python generate_feed_query.py --basefile_path output-data/ecommerce-5M.parquet --mode all --num_samples 1000000 --num_queries 10000
+python generate_feed_query.py --mode all
 ```
 
-to generate the feed, update and query files for Vespa and Elasticsearch.
-This script will take the concatenated .parquet file and generate the files.
+to generate the feed, update and query files for Vespa and Elasticsearch, with 1M products and 10k queries.
 
 These modes are available:
 
@@ -99,10 +109,10 @@ The folder will contain the following files:
 
 For each of the query modes `weak_and`, `semantic` and `hybrid`, the following files will be generated:
 
-- `vespa_queries_{mode}-{num_queries}.json.zst`: Vespa query file.
-- `vespa_queries_{mode}-filter-{num_queries}.json.zst`: Vespa query file using the category field as filter.
-- `es_queries_{mode}-{num_queries}.json.zst`: Elasticsearch query file.
-- `es_queries_{mode}-filter-{num_queries}.json.zst`: Elasticsearch query file using the category field as filter.
+- `vespa_queries_{mode}-{num_queries}.json`: Vespa query file.
+- `vespa_queries_{mode}-filter-{num_queries}.json`: Vespa query file using the category field as filter.
+- `es_queries_{mode}-{num_queries}.json`: Elasticsearch query file.
+- `es_queries_{mode}-filter-{num_queries}.json`: Elasticsearch query file using the category field as filter.
 
 ### Vespa feed format
 
@@ -111,17 +121,16 @@ Each line is a json object representing a document.
 
 ```json
 {
-    "put": "id:product:product::1",
+    "put": "id:product:product::fashion0",
     "fields": {
-        "id": 1,
-        "title": "Precision Plunger Bars for Cartridge Grips \u2013 93mm \u2013 Bag of 10 Plungers",
-        "description": "The Precision Plunger Bars are designed to work seamlessly with the\u00a0Precision Disposable 1. 25\" Contoured Soft Cartridge Grips\u00a0and the\u00a0Precision Disposable 1\" Textured Soft Cartridge Grips\u00a0to drive cartridge needles with vice style or standard tattoo machine setups. These plunger bars are manufactured from 304 Stainless Steel and feature a brass tip. The plungers are sold in a bag of ten in your choice of 88mm, 93mm, or 98mm length.",
-        "price": 1,
-        "average_rating": 4.3,
-        "category": "All_Beauty",
+        "id": 0,
+        "title": "Dickies Girl Junior's Original 4 Pocket Skinny Leg Pant, Charcoal, 9",
+        "category": "fashion",
+        "description": "Midrise sits below the waist Form fitting and is tapered through the hip and thigh ...",
+        "price": 983,
         "embedding": [
-            0.0082836002,
-            # ... 386 floats
+            0.04066024348139763,
+            # ... 384 floats
             0.0030409386
         ]
     }
@@ -134,6 +143,6 @@ Will be newline-delimited JSON, compressed using `zstd` with compression level 1
 with alternating lines of action and data source, see [https://www.elastic.co/guide/en/elasticsearch/reference/current/docs-bulk.html](https://www.elastic.co/guide/en/elasticsearch/reference/current/docs-bulk.html).
 
 ```json
-{"index":{"_index":"product","_id":1}}
-{"title":"Precision Plunger Bars for Cartridge Grips \u2013 93mm \u2013 Bag of 10 Plungers","description":"The Precision Plunger Bars are designed to work seamlessly with the\u00a0Precision Disposable 1. 25\" Contoured Soft Cartridge Grips\u00a0and the\u00a0Precision Disposable 1\" Textured Soft Cartridge Grips\u00a0to drive cartridge needles with vice style or standard tattoo machine setups. These plunger bars are manufactured from 304 Stainless Steel and feature a brass tip. The plungers are sold in a bag of ten in your choice of 88mm, 93mm, or 98mm length.","price":1,"average_rating":4.3,"category":"All_Beauty","embedding":[0.0082836002, ... 0.0030409386]}
+{"index": {"_index": "product", "_id": "0"}}
+{"title": "Dickies Girl Junior's Original 4 Pocket Skinny Leg Pant, Charcoal, 9", "category": "fashion", "description": "Midrise sits below the waist ...", "price": 983, "embedding": [0.04066024348139763, ... 0.0030409386]}
 ```

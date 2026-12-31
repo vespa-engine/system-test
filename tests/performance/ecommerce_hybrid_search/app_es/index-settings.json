@@ -36,7 +36,6 @@
       },
       "category": {"type": "keyword"},
       "price": {"type": "integer", "index": false},
-      "average_rating": {"type": "float", "index": false},
       "embedding": {
         "type": "dense_vector",
         "dims": 384,

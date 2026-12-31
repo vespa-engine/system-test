@@ -1,165 +1,184 @@
 # Copyright Vespa.ai. All rights reserved.
 
-import os
-import re
+import argparse
+import hashlib
+import html
 import logging
+import re
+import shutil
+import urllib.request
 from pathlib import Path
-from typing import Optional, Dict
 
 import numpy as np
 import pandas as pd
-from datasets import load_dataset
 from sentence_transformers import SentenceTransformer
 
-# Constants
-MODEL_NAME: str = "Snowflake/snowflake-arctic-embed-xs"
-CACHE_PATH: str = "./model_cache"
-OUTPUT_DIR: str = "./output-data"
+import categories
 
-# Setup logger
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
-)
+OUTPUT_DIR = Path("./output-data")
+CACHE_PATH = "./model_cache"
 
-# Ensure the output directory exists
-Path(OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
+# Dataset and models are pinned, to be able to recreate the data.
+ESCI_REVISION = "7916cdf6ab75a462e77f20ab40428a10923998d5"
+ESCI_URL = f"https://media.githubusercontent.com/media/amazon-science/esci-data/{ESCI_REVISION}/shopping_queries_dataset"
+MODEL_NAME = "Snowflake/snowflake-arctic-embed-xs"
+MODEL_REVISION = "d8c86521100d3556476a063fc2342036d45c106f"
+# Only used to assign categories.
+CATEGORY_MODEL_NAME = "BAAI/bge-small-en-v1.5"
+CATEGORY_MODEL_REVISION = "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
 
-categories: list[str] = [
-    "All_Beauty",
-    "Amazon_Fashion",
-    "Appliances",
-    "Arts_Crafts_and_Sewing",
-    "Automotive",
-    "Baby_Products",
-    "Beauty_and_Personal_Care",
-    "Books",
-    "CDs_and_Vinyl",
-    "Cell_Phones_and_Accessories",
-    "Clothing_Shoes_and_Jewelry",
-    "Digital_Music",
-    "Electronics",
-    "Gift_Cards",
-    "Grocery_and_Gourmet_Food",
-    "Handmade_Products",
-    "Health_and_Household",
-    "Health_and_Personal_Care",
-    "Home_and_Kitchen",
-    "Industrial_and_Scientific",
-    "Kindle_Store",
-    "Magazine_Subscriptions",
-    "Movies_and_TV",
-    "Musical_Instruments",
-    "Office_Products",
-    "Patio_Lawn_and_Garden",
-    "Pet_Supplies",
-    "Software",
-    "Sports_and_Outdoors",
-    "Subscription_Boxes",
-    "Tools_and_Home_Improvement",
-    "Toys_and_Games",
-    "Video_Games",
-    "Unknown",
-]
+QUERY_PROMPT = "Represent this sentence for searching relevant passages: "
+CHUNK_SIZE = 50_000
+SEED = 42
 
-# Create a mapping from category to index
-category_start_id: Dict[str, int] = {
-    cat: i * 10_000_000 for i, cat in enumerate(categories)
-}
+MIN_EXACT_MATCHES = 3
+MIN_CATEGORY_SHARE = 0.75
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
 
-def load_model() -> SentenceTransformer:
-    model = SentenceTransformer(model_name_or_path=MODEL_NAME, cache_folder=CACHE_PATH)
-    logging.info(f"Loaded model from {CACHE_PATH}")
-    return model
+def download_esci(name: str) -> Path:
+    path = OUTPUT_DIR / f"shopping_queries_dataset_{name}.parquet"
+    if not path.exists():
+        logging.info(f"Downloading {path.name}")
+        partial = path.with_suffix(".partial")
+        with urllib.request.urlopen(f"{ESCI_URL}/{path.name}") as response, open(partial, "wb") as f:
+            shutil.copyfileobj(response, f)
+        partial.rename(path)
+    return path
 
 
-def strip_brackets(text):
-    if isinstance(text, str):
-        return " ".join(re.findall(r"\[([^][]+)\]", text))
-    elif isinstance(text, list):
-        return " ".join(strip_brackets(t) for t in text if t)
+def clean_text(text) -> str:
+    """Strips HTML, characters not allowed in Vespa strings, and extra whitespace."""
+    if not isinstance(text, str):
+        return ""
+    text = re.sub(r"</?[a-zA-Z][^<>]*>|<!--.*?-->", " ", html.unescape(text), flags=re.DOTALL)
+    return re.sub(r"[\s\x00-\x1f\x7f-\x9f\ufdd0-\ufdef\ufffe\uffff]+", " ", text).strip()
 
 
-def clean_data(category: str) -> Optional[pd.DataFrame]:
-    logging.info(f"Processing category: {category}")
-    # file_path: str = f"{OUTPUT_DIR}/{category}_processed.parquet"
-    # if os.path.exists(file_path):
-    #     logging.info(f"Already processed {category}")
-    #     return None
-    prices = np.random.randint(1, 100, 1000)
+def has_words(text: pd.Series) -> pd.Series:
+    return text.str.contains(r"[^\W_]", regex=True)
 
-    ds = load_dataset(
-        "McAuley-Lab/Amazon-Reviews-2023", f"raw_meta_{category}", split="full"
+
+def prepare_products(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, str]]:
+    """
+    Returns unique products with a title and a description,
+    and the ESCI id of the product that is kept for each ESCI id (including duplicates).
+    """
+    bullets = raw["product_bullet_point"].map(clean_text)
+    products = pd.DataFrame({
+        "esci_id": raw["product_id"],
+        "title": raw["product_title"].map(clean_text),
+        "description": bullets.where(has_words(bullets), raw["product_description"].map(clean_text)),
+        "brand": raw["product_brand"].map(clean_text).str.lower(),
+    })
+    products = products[has_words(products["title"]) & has_words(products["description"])]
+    kept_id = products.groupby(["title", "description"], sort=False)["esci_id"].transform("first")
+    kept_ids = dict(zip(products["esci_id"], kept_id))
+    return products[products["esci_id"] == kept_id].reset_index(drop=True), kept_ids
+
+
+def exact_matches(judgments: pd.DataFrame, products: pd.DataFrame, kept_ids: dict[str, str]) -> pd.DataFrame:
+    """Returns the distinct (query_id, id) pairs where the product is an exact match for the query."""
+    ids = dict(zip(products["esci_id"], products["id"]))
+    exact = judgments[judgments["esci_label"] == "E"]
+    exact = exact.assign(id=exact["product_id"].map(kept_ids).map(ids)).dropna(subset=["id"])
+    return exact.astype({"id": int}).drop_duplicates(["query_id", "id"])
+
+
+def select_queries(exact: pd.DataFrame, products: pd.DataFrame, num_queries: int) -> pd.DataFrame:
+    """Selects queries where most of the exact matches share a category. This category is used as filter for the query."""
+    exact = exact.assign(category=products["category"].to_numpy()[exact["id"]])
+    num_matches = exact.groupby("query_id").size()
+    counts = exact[exact["category"] != categories.OTHER].groupby(["query_id", "category"]).size()
+    top = counts.reset_index(name="count").sort_values(["query_id", "count"], ascending=[True, False]).drop_duplicates("query_id")
+    top["matches"] = top["query_id"].map(num_matches)
+    top = top[(top["matches"] >= MIN_EXACT_MATCHES) & (top["count"] >= MIN_CATEGORY_SHARE * top["matches"])]
+    logging.info(f"{len(top)} of {len(num_matches)} queries with exact matches can be used")
+    if len(top) < num_queries:
+        raise ValueError(f"Only {len(top)} queries can be used, but {num_queries} were requested")
+    queries = top.merge(exact[["query_id", "query"]].drop_duplicates("query_id"), on="query_id")
+    return queries[["query_id", "query", "category"]].sample(num_queries, random_state=SEED).reset_index(drop=True)
+
+
+def embed(name: str, texts: list[str], model_name: str, revision: str, max_seq_length: int = 512) -> np.ndarray:
+    """Embeds the texts in chunks. Each chunk is saved to disk, such that an interrupted run can be continued."""
+    key = hashlib.sha256(f"{model_name} {revision} {max_seq_length}".encode())
+    for text in texts:
+        key.update(b"\0" + text.encode())
+    chunk_dir = OUTPUT_DIR / "embeddings" / f"{name}-{key.hexdigest()[:16]}"
+    chunk_dir.mkdir(parents=True, exist_ok=True)
+    model = None
+    for start in range(0, len(texts), CHUNK_SIZE):
+        path = chunk_dir / f"{start:08}.npy"
+        if path.exists():
+            continue
+        if model is None:
+            model = SentenceTransformer(model_name, revision=revision, cache_folder=CACHE_PATH)
+            model.max_seq_length = max_seq_length
+        logging.info(f"Embedding {name}: {start} of {len(texts)}")
+        embeddings = model.encode(texts[start:start + CHUNK_SIZE], batch_size=128, normalize_embeddings=True)
+        partial = path.with_suffix(".partial")
+        with open(partial, "wb") as f:
+            np.save(f, embeddings.astype(np.float32))
+        partial.rename(path)
+    return np.concatenate([np.load(path) for path in sorted(chunk_dir.glob("*.npy"))])
+
+
+def assign_categories(products: pd.DataFrame, embeddings: np.ndarray, train_exact: pd.DataFrame) -> pd.Series:
+    title_embeddings = embed("titles", products["title"].tolist(), CATEGORY_MODEL_NAME, CATEGORY_MODEL_REVISION, 64)
+    phrases = categories.all_phrases()
+    model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION, cache_folder=CACHE_PATH)
+    category_model = SentenceTransformer(CATEGORY_MODEL_NAME, revision=CATEGORY_MODEL_REVISION, cache_folder=CACHE_PATH)
+    scores = categories.text_scores([
+        (embeddings, model.encode([f"Item: Title: {p}" for p in phrases], normalize_embeddings=True)),
+        (title_embeddings, category_model.encode(phrases, normalize_embeddings=True)),
+    ])
+    return pd.Series(categories.assign(scores, train_exact["query_id"], train_exact["id"], products["brand"]))
+
+
+def prepare(raw_products: pd.DataFrame, judgments: pd.DataFrame, num_products: int, num_queries: int) -> tuple[pd.DataFrame, pd.DataFrame]:
+    products, kept_ids = prepare_products(raw_products)
+    logging.info(f"{len(products)} unique products with title and description")
+    products = products.sample(num_products, random_state=SEED).reset_index(drop=True)
+    products["id"] = products.index
+    # The price is only used by the update test.
+    products["price"] = np.random.default_rng(SEED).integers(100, 10_000, len(products))
+
+    documents = "Item: Title: " + products["title"] + " Description: " + products["description"]
+    embeddings = embed("products", documents.tolist(), MODEL_NAME, MODEL_REVISION)
+    # The queries are taken from the test split, so only the train split is used to assign categories.
+    train = judgments[judgments["split"] == "train"]
+    products["category"] = assign_categories(products, embeddings, exact_matches(train, products, kept_ids))
+    products["embedding"] = list(embeddings)
+
+    test = judgments[judgments["split"] == "test"]
+    queries = select_queries(exact_matches(test, products, kept_ids), products, num_queries)
+    model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION, cache_folder=CACHE_PATH)
+    queries["embedding"] = list(model.encode([QUERY_PROMPT + q for q in queries["query"]], normalize_embeddings=True))
+    return products, queries
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--num_products", type=int, default=1_000_000, help="Number of products to sample")
+    parser.add_argument("--num_queries", type=int, default=10_000, help="Number of queries to sample")
+    args = parser.parse_args()
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    us_only = [("product_locale", "==", "us")]
+    products, queries = prepare(
+        pd.read_parquet(download_esci("products"), filters=us_only),
+        pd.read_parquet(download_esci("examples"), filters=us_only),
+        args.num_products,
+        args.num_queries,
     )
-    cols_to_keep = ["title", "description", "average_rating", "price"]
-    ds = ds.map(
-        lambda entry: process_entry(entry, prices),
-        batched=False,
-        remove_columns=[c for c in ds.column_names if c not in cols_to_keep],
-    )
-    ds = ds.filter(lambda x: x["description"] is not None)
-    df = ds.to_pandas()
-    del ds
-    df["id"] = df.index + category_start_id[category]
-    df["category"] = category
-    df.drop_duplicates(subset=["title", "description"], inplace=True)
-    # df.loc[df["description"].str.strip() == "", "description"] = None
-    df.dropna(subset=["title", "description"], inplace=True)
-    df["price"] = (df["price"] * 100).astype(int)
-    return df
+    products.to_parquet(OUTPUT_DIR / "products.parquet")
+    queries.to_parquet(OUTPUT_DIR / "queries.parquet")
+    logging.info(f"Saved {len(products)} products and {len(queries)} queries to {OUTPUT_DIR}")
+    logging.info(f"Share of products per category:\n{products['category'].value_counts(normalize=True)}")
+    logging.info(f"Share of queries per category:\n{queries['category'].value_counts(normalize=True)}")
 
-
-def process_entry(entry: Dict, prices: np.ndarray) -> Dict:
-    price_str = entry["price"]
-    try:
-        price = float(re.sub(r"[^\d.]", "", price_str))
-    except ValueError:
-        price = np.random.choice(prices)
-    description = strip_brackets(entry["description"]) if entry["description"] else None
-    return {
-        "title": entry["title"],
-        "description": description,
-        "average_rating": entry["average_rating"],
-        "price": price,
-    }
-
-
-def add_embeddings(df: pd.DataFrame, model: SentenceTransformer) -> pd.DataFrame:
-    logging.info("Adding embeddings...")
-    documents = "Item: Title: " + df["title"] + " Description: " + df["description"]
-    embs = model.encode(documents.tolist(), show_progress_bar=True)
-    df["embedding"] = embs.tolist()
-    del embs
-    logging.info("Embeddings added.")
-    return df
-
-
-def process_category(category: str) -> Optional[pd.DataFrame]:
-    model = load_model()
-    df = clean_data(category)
-    if df is not None:
-        df = add_embeddings(df, model)
-    return df
 
 if __name__ == "__main__":
-    # For creating a subset of the categories:
-    # categories = categories[:10]
-    for category in categories:
-        df_processed = process_category(category)
-        if df_processed is None:
-            continue
-        output_path = os.path.join(OUTPUT_DIR, f"{category}_processed.parquet")
-        df_processed.to_parquet(output_path)
-        logging.info(f"Data saved to {output_path}")
-    # Concatenate all the dataframes and save to a single parquet file
-    dfs = []
-    for category in categories:
-        file_path = os.path.join(OUTPUT_DIR, f"{category}_processed.parquet")
-        if os.path.exists(file_path):
-            dfs.append(pd.read_parquet(file_path))
-    df_all = pd.concat(dfs)
-    df_all.reset_index(drop=True, inplace=True)
-    num_rows = df_all.shape[0]
-    output_path = os.path.join(OUTPUT_DIR, f"ecommerce-{num_rows}.parquet")
-    df_all.to_parquet(output_path)
-    logging.info(f"Parquet file with {num_rows} rows saved to {output_path}")
+    main()

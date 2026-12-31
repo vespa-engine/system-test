@@ -1,6 +1,6 @@
 [build-system]
 requires = ["setuptools"]
-build-backend = "setuptools.backends.legacy:build"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "ecommerce-hybrid-search-dataprep"
@@ -9,7 +9,7 @@ requires-python = ">=3.11"
 dependencies = [
     "pandas",
     "numpy",
-    "datasets",
+    "pyarrow",
     "tqdm",
     "transformers>=5.25.0",
     "sentence-transformers",
@@ -18,5 +18,8 @@ dependencies = [
     "orjson>=3.13.0",
     "huggingface-hub",
     "zstandard",
-    "seaborn",
 ]
+
+[tool.setuptools]
+# Only used to install the dependencies.
+py-modules = []

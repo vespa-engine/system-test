@@ -185,8 +185,6 @@ class EcommerceHybridSearchESTestBase < EcommerceHybridSearchTestBase
       run_fbench_helper(query_file, query_phase, query_type, c, @node,
                         {:port_override => @es_port,
                          :hostname_override => @es_hostname,
-                         # Default is 10000, which delays dynamic pruning. Set here since the hosted query files don't have it.
-                         :append_str => "?track_total_hits=100",
                          :disable_tls => true}.merge(params))
     end
   end
