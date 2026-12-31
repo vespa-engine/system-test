@@ -109,10 +109,10 @@ The folder will contain the following files:
 
 For each of the query modes `weak_and`, `semantic` and `hybrid`, the following files will be generated:
 
-- `vespa_queries_{mode}-{num_queries}.json`: Vespa query file.
-- `vespa_queries_{mode}-filter-{num_queries}.json`: Vespa query file using the category field as filter.
-- `es_queries_{mode}-{num_queries}.json`: Elasticsearch query file.
-- `es_queries_{mode}-filter-{num_queries}.json`: Elasticsearch query file using the category field as filter.
+- `vespa_queries-{mode}-{num_queries}.json`: Vespa query file.
+- `vespa_queries-{mode}-filter-{num_queries}.json`: Vespa query file using the category field as filter.
+- `es_queries-{mode}-{num_queries}.json`: Elasticsearch query file.
+- `es_queries-{mode}-filter-{num_queries}.json`: Elasticsearch query file using the category field as filter.
 
 ### Vespa feed format
 
@@ -145,4 +145,27 @@ with alternating lines of action and data source, see [https://www.elastic.co/gu
 ```json
 {"index": {"_index": "product", "_id": "0"}}
 {"title": "Dickies Girl Junior's Original 4 Pocket Skinny Leg Pant, Charcoal, 9", "category": "fashion", "description": "Midrise sits below the waist ...", "price": 983, "embedding": [0.04066024348139763, ... 0.0030409386]}
+```
+
+## Comparing the results of Vespa and Elasticsearch
+
+`../common/analyze_overlap.py` calculates how much the top 10 results of the engines overlap.
+It reads the responses saved by `vespa-fbench`, which is part of the Vespa installation (`/opt/vespa/bin`).
+Each query must be sent exactly once, by a single client, so the performance tests don't produce these files.
+
+With the same data fed to both engines, run this in the folder with the query files.
+Do it once for Vespa, and once for Elasticsearch with `engine=es port=9200`:
+
+```bash
+engine=vespa port=8080
+for mode in weak_and weak_and-filter semantic semantic-filter hybrid hybrid-filter; do
+  vespa-fbench -n 1 -c 0 -r 0 -s 1800 -P -q ${engine}_queries-$mode-10k.json -o fbench_output_${engine}_${mode/-/_}.txt localhost $port
+done
+```
+
+Then compare them. This logs the results, and saves a histogram per query mode:
+
+```bash
+pip install -r ../../../common/requirements.txt
+python ../../../common/analyze_overlap.py
 ```
