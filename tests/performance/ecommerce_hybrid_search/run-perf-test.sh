@@ -12,7 +12,7 @@ print_usage() {
     echo "Usage $0 {vespa|elasticsearch|elasticsearch-force-merged}"
 }
 
-VERSION=8.427.7
+VERSION=8.806.16
 CONTAINER_NAME=system-tests
 DOCKER_IMAGE=docker.io/vespaengine/vespa-systemtest-preview
 TEST_DIR=/system-test/tests/performance/ecommerce_hybrid_search
@@ -23,7 +23,7 @@ run_perf_test() {
     local test_path=$TEST_DIR/$2
     echo "Running performance test for $1 ($test_path)"
     podman pull $DOCKER_IMAGE:$VERSION
-    podman run --privileged --rm --name $CONTAINER_NAME -ti -v $PWD/../../../:/system-test -w /system-test -e RUBYLIB=$RUBYLIB --entrypoint /usr/bin/env $DOCKER_IMAGE:$VERSION bash -l -c "ruby /system-test/lib/node_server.rb & sleep 3; ruby $test_path --outputdir $TEST_DIR/tmp"
+    podman run --privileged --rm --name $CONTAINER_NAME -ti -v $PWD/../../../:/system-test -w /system-test -e RUBYLIB=$RUBYLIB -e MANUAL=true --entrypoint /usr/bin/env $DOCKER_IMAGE:$VERSION bash -l -c "ruby /system-test/lib/node_server.rb & sleep 3; ruby $test_path --outputdir $TEST_DIR/tmp"
 }
 
 copy_perf_results() {

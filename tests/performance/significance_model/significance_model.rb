@@ -14,7 +14,8 @@ class SignificanceModelPerfTest < PerformanceTest
     set_description("Test performance of weakAnd + bm25 when using a significance model based on english wikipedia")
     # The dataset used in this test is a simplified version of the dataset used in ../ecommerce_hybrid_search perf tests.
     # It only contains the fields relevant for weakAnd search, without the metadata fields and vector field.
-    # It was generated using ../ecommerce_hybrid_search/dataprep/generate_feed_query.py:
+    # It was generated from the Amazon Reviews 2023 dataset, using ../ecommerce_hybrid_search/dataprep/generate_feed_query.py
+    # as it was before the switch to the ESCI dataset (see commit fd9e02233):
     #
     # python3 generate_feed_query.py --basefile_path output-data/ecommerce-1M.parquet --mode all --num_samples 1000000 --num_queries 10000 --weak_and_only
     #
